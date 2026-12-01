@@ -153,10 +153,10 @@
           </h1>
           <div class="flex flex-wrap items-center gap-1.5 mt-0.5">
             <span id="badge-archive-count" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-400/30">
-              Archivio: 0 quiz
+              Inedite: 0 / 0
             </span>
             <span id="badge-pwa-status" class="hidden sm:inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">
-              Web App • Offline Ready
+              Web App • Anti-Ripetizione Attivo
             </span>
           </div>
         </div>
@@ -365,103 +365,63 @@
 
   <script>
     // =========================================================
-    // 1. CONFIGURAZIONE WEB APP (PWA) & INSTALLAZIONE
+    // 1. CONFIGURAZIONE PWA (MANIFEST DINAMICO & INSTALLAZIONE)
     // =========================================================
-    (function setupProgressiveWebApp() {
-      try {
-        const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-          <defs>
-            <radialGradient id="bg" cx="50%" cy="45%" r="60%">
-              <stop offset="0%" stop-color="#1e293b"/>
-              <stop offset="100%" stop-color="#090d16"/>
-            </radialGradient>
-            <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stop-color="#fde047"/>
-              <stop offset="50%" stop-color="#f59e0b"/>
-              <stop offset="100%" stop-color="#b45309"/>
-            </linearGradient>
-          </defs>
-          <rect width="512" height="512" rx="112" fill="url(#bg)"/>
-          <circle cx="256" cy="256" r="196" fill="none" stroke="url(#gold)" stroke-width="18"/>
-          <circle cx="256" cy="256" r="164" fill="none" stroke="#38bdf8" stroke-opacity="0.35" stroke-width="6"/>
-          <text x="256" y="305" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="900" font-size="168" fill="url(#gold)">€</text>
-        </svg>`;
-        const iconUrl = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(iconSvg);
-        const appleIconEl = document.getElementById("pwa-apple-icon");
-        if (appleIconEl) appleIconEl.href = iconUrl;
+    (function setupPWA() {
+      const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><radialGradient id="g" cx="50%" cy="35%" r="65%"><stop offset="0%" stop-color="#1e3a8a"/><stop offset="100%" stop-color="#090d16"/></radialGradient></defs><rect width="512" height="512" rx="112" fill="url(#g)"/><circle cx="256" cy="256" r="190" fill="none" stroke="#f59e0b" stroke-width="18"/><text x="256" y="315" font-family="Arial,sans-serif" font-weight="900" font-size="210" text-anchor="middle" fill="#fbbf24">€</text></svg>`;
+      const iconUrl = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgIcon);
 
-        const manifestData = {
-          name: "Il Miliardario - Quiz Interattivo",
-          short_name: "Il Miliardario",
-          description: "Gioco a quiz interattivo a 15 gradini con difficoltà crescente e domande sempre diverse.",
-          start_url: window.location.href,
-          display: "standalone",
-          orientation: "portrait",
-          background_color: "#090d16",
-          theme_color: "#090d16",
-          icons: [
-            { src: iconUrl, sizes: "192x192", type: "image/svg+xml", purpose: "any maskable" },
-            { src: iconUrl, sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" }
-          ]
-        };
-        const manifestBlob = new Blob([JSON.stringify(manifestData)], { type: "application/manifest+json" });
-        const manifestLink = document.getElementById("pwa-manifest-link");
-        if (manifestLink) manifestLink.href = URL.createObjectURL(manifestBlob);
+      const appleIcon = document.getElementById("pwa-apple-icon");
+      if (appleIcon) appleIcon.href = iconUrl;
 
-        if ("serviceWorker" in navigator && (window.location.protocol === "https:" || window.location.hostname === "localhost")) {
-          const swCode = `
-            const CACHE_NAME = 'il-miliardario-v2';
-            self.addEventListener('install', (e) => self.skipWaiting());
-            self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
-            self.addEventListener('fetch', (e) => {
-              if (e.request.method !== 'GET') return;
-              e.respondWith(
-                caches.open(CACHE_NAME).then((cache) =>
-                  fetch(e.request)
-                    .then((res) => {
-                      if (res && res.status === 200) cache.put(e.request, res.clone());
-                      return res;
-                    })
-                    .catch(() => cache.match(e.request))
-                )
-              );
-            });
-          `;
-          const swBlob = new Blob([swCode], { type: "application/javascript" });
-          navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
-        }
+      const manifestObj = {
+        name: "Il Miliardario - Quiz Interattivo",
+        short_name: "Il Miliardario",
+        description: "Scala 15 gradini in difficoltà crescente fino a €1.000.000",
+        start_url: "./",
+        display: "standalone",
+        background_color: "#090d16",
+        theme_color: "#090d16",
+        icons: [
+          { src: iconUrl, sizes: "192x192", type: "image/svg+xml" },
+          { src: iconUrl, sizes: "512x512", type: "image/svg+xml" }
+        ]
+      };
 
-        let deferredInstallPrompt = null;
-        const installBtn = document.getElementById("btn-install-app");
-        window.addEventListener("beforeinstallprompt", (e) => {
-          e.preventDefault();
-          deferredInstallPrompt = e;
-          if (installBtn) installBtn.classList.remove("hidden");
+      const manifestLink = document.getElementById("pwa-manifest-link");
+      if (manifestLink) {
+        const blob = new Blob([JSON.stringify(manifestObj)], { type: "application/manifest+json" });
+        manifestLink.href = URL.createObjectURL(blob);
+      }
+
+      let deferredPrompt = null;
+      const installBtn = document.getElementById("btn-install-app");
+      window.addEventListener("beforeinstallprompt", (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        if (installBtn) installBtn.classList.remove("hidden");
+      });
+
+      if (installBtn) {
+        installBtn.addEventListener("click", async () => {
+          if (!deferredPrompt) return;
+          deferredPrompt.prompt();
+          await deferredPrompt.userChoice;
+          deferredPrompt = null;
+          installBtn.classList.add("hidden");
         });
-
-        if (installBtn) {
-          installBtn.addEventListener("click", async () => {
-            if (!deferredInstallPrompt) return;
-            deferredInstallPrompt.prompt();
-            await deferredInstallPrompt.userChoice;
-            deferredInstallPrompt = null;
-            installBtn.classList.add("hidden");
-          });
-        }
-      } catch (err) {
-        console.warn("PWA opzionale:", err);
       }
     })();
 
     // =========================================================
-    // 2. SCALA MONTEPREMI (15 GRADINI CON TRAGUARDI GARANTITI)
+    // 2. SCALA MONTEPREMI A 15 GRADINI (DIFFICOLTÀ CRESCENTE)
     // =========================================================
     const PRIZE_LADDER = [
       { step: 1, amount: 100, label: "€100", safe: false, tier: "Facile" },
       { step: 2, amount: 200, label: "€200", safe: false, tier: "Facile" },
       { step: 3, amount: 300, label: "€300", safe: false, tier: "Facile" },
       { step: 4, amount: 500, label: "€500", safe: false, tier: "Facile" },
-      { step: 5, amount: 1000, label: "€1.000", safe: false, tier: "Facile" },
+      { step: 5, amount: 1000, label: "€1.000", safe: false, tier: "Intermedio" },
       { step: 6, amount: 2000, label: "€2.000", safe: false, tier: "Intermedio" },
       { step: 7, amount: 5000, label: "€5.000", safe: true, tier: "Intermedio" },
       { step: 8, amount: 8000, label: "€8.000", safe: false, tier: "Intermedio" },
@@ -475,61 +435,61 @@
     ];
 
     // =========================================================
-    // 3. ARCHIVIO DOMANDE CALIBRATE PER DIFFICOLTÀ CRESCENTE (1..15)
+    // 3. ARCHIVIO BASE CALIBRATO (LIVELLI 1 -> 15)
     // =========================================================
     const STATIC_QUESTIONS = [
-      // LIVELLO 1 (Facilissimo)
-      { difficulty: 1, category: "Storia e Geografia", q: "Qual è la capitale d'Italia?", options: ["Roma", "Milano", "Napoli", "Firenze"], answer: 0, info: "Roma è la capitale della Repubblica Italiana dal 1871." },
-      { difficulty: 1, category: "Sport", q: "Quanti giocatori per squadra scendono in campo dall'inizio in una partita di calcio?", options: ["11", "9", "10", "12"], answer: 0, info: "Ogni squadra di calcio schiera 11 giocatori, incluso il portiere." },
-      { difficulty: 1, category: "Cibo e Cucina", q: "Qual è l'ingrediente principale del guacamole messicano?", options: ["Avocado", "Zucchina", "Cetriolo", "Piselli"], answer: 0, info: "Il guacamole è una salsa tradizionale a base di polpa di avocado." },
-      { difficulty: 1, category: "Spazio e Astronomia", q: "Qual è la stella al centro del nostro Sistema Solare?", options: ["Il Sole", "Sirio", "La Stella Polare", "Proxima Centauri"], answer: 0, info: "Il Sole è una nana gialla attorno a cui orbitano otto pianeti." },
+      // LIVELLO 1
+      { difficulty: 1, category: "Storia e Geografia", q: "Qual è la capitale d'Italia?", options: ["Roma", "Milano", "Napoli", "Torino"], answer: 0, info: "Roma è capitale d'Italia dal 1871." },
+      { difficulty: 1, category: "Sport", q: "Quanti giocatori per squadra scendono in campo dall'inizio in una partita di calcio?", options: ["11", "10", "9", "12"], answer: 0, info: "Ogni squadra schiera 11 giocatori incluso il portiere." },
+      { difficulty: 1, category: "Scienza e Natura", q: "Quale gas respiriamo principalmente per vivere?", options: ["Ossigeno", "Elio", "Metano", "Neon"], answer: 0, info: "L'ossigeno costituisce circa il 21% dell'atmosfera terrestre." },
+      { difficulty: 1, category: "Cibo e Cucina", q: "Qual è l'ingrediente principale del guacamole?", options: ["Avocado", "Zucchina", "Cetriolo", "Piselli"], answer: 0, info: "Il guacamole è una salsa tradizionale messicana a base di avocado." },
 
-      // LIVELLO 2 (Facile)
-      { difficulty: 2, category: "Film e Serie TV", q: "Chi è il protagonista della saga cinematografica 'Pirati dei Caraibi' nel ruolo di Jack Sparrow?", options: ["Johnny Depp", "Orlando Bloom", "Brad Pitt", "Leonardo DiCaprio"], answer: 0, info: "Johnny Depp ha interpretato il capitano Jack Sparrow in cinque film della saga." },
-      { difficulty: 2, category: "Medicina e Salute", q: "Quale organo del corpo umano pompa il sangue in tutto l'organismo?", options: ["Il cuore", "Il fegato", "La milza", "Il pancreas"], answer: 0, info: "Il cuore batte in media tra 60 e 100 volte al minuto a riposo." },
-      { difficulty: 2, category: "Scienza e Natura", q: "Qual è l'animale terrestre più veloce al mondo sulle brevi distanze?", options: ["Ghepardo", "Leone", "Antilope", "Cavallo"], answer: 0, info: "Il ghepardo può raggiungere punte superiori ai 100 km/h." },
-      { difficulty: 2, category: "Musica", q: "Quante corde ha normalmente una chitarra classica standard?", options: ["6", "4", "5", "8"], answer: 0, info: "Le sei corde standard sono accordate in Mi, La, Re, Sol, Si, Mi." },
+      // LIVELLO 2
+      { difficulty: 2, category: "Spazio e Astronomia", q: "Qual è la stella al centro del nostro Sistema Solare?", options: ["Il Sole", "Sirio", "Proxima Centauri", "Vega"], answer: 0, info: "Il Sole contiene oltre il 99,8% della massa dell'intero Sistema Solare." },
+      { difficulty: 2, category: "Film e Serie TV", q: "Chi è il protagonista principale della saga cinematografica 'Pirati dei Caraibi'?", options: ["Jack Sparrow", "Will Turner", "Hector Barbossa", "Davy Jones"], answer: 0, info: "Il capitano Jack Sparrow è interpretato da Johnny Depp." },
+      { difficulty: 2, category: "Musica", q: "Quante corde ha una chitarra classica standard?", options: ["6", "4", "8", "12"], answer: 0, info: "Una chitarra classica ha 6 corde accordate tradizionalmente in Mi-La-Re-Sol-Si-Mi." },
+      { difficulty: 2, category: "Medicina e Salute", q: "Quale organo pompa il sangue in tutto il corpo umano?", options: ["Il cuore", "Il fegato", "Il pancreas", "La milza"], answer: 0, info: "Il cuore batte in media circa 100.000 volte al giorno." },
 
-      // LIVELLO 3 (Facile)
-      { difficulty: 3, category: "Curiosità e Misteri", q: "Quale monumento parigino fu costruito per l'Esposizione Universale del 1889?", options: ["La Torre Eiffel", "L'Arco di Trionfo", "Il Louvre", "Notre-Dame"], answer: 0, info: "Progettata dall'ingegnere Gustave Eiffel, è alta circa 330 metri con le antenne." },
-      { difficulty: 3, category: "Sport", q: "In quale sport si assegnano i tornei del Grande Slam come Wimbledon e Roland Garros?", options: ["Tennis", "Golf", "Scherma", "Ciclismo"], answer: 0, info: "I quattro tornei del Grande Slam sono Australian Open, Roland Garros, Wimbledon e US Open." },
-      { difficulty: 3, category: "Tradizioni e Cultura", q: "In quale regione italiana si trova il borgo di Ripacandida, noto per il Santuario di San Donato?", options: ["Basilicata", "Puglia", "Campania", "Calabria"], answer: 0, info: "Ripacandida sorge nell'area del Vulture-Melfese, in provincia di Potenza." },
-      { difficulty: 3, category: "Cibo e Cucina", q: "Quale formaggio italiano viene tradizionalmente grattugiato sulla pasta alla carbonara?", options: ["Pecorino Romano", "Gorgonzola", "Mascarpone", "Fontina"], answer: 0, info: "La ricetta tradizionale romana prevede guanciale, tuorli d'uovo, Pecorino Romano e pepe nero." },
+      // LIVELLO 3
+      { difficulty: 3, category: "Arte e Letteratura", q: "Chi ha dipinto la celeberrima 'Gioconda'?", options: ["Leonardo da Vinci", "Michelangelo", "Raffaello", "Caravaggio"], answer: 0, info: "La Gioconda (Monna Lisa) è conservata al Museo del Louvre di Parigi." },
+      { difficulty: 3, category: "Storia e Geografia", q: "Qual è il fiume più lungo d'Italia?", options: ["Il Po", "Il Tevere", "L'Arno", "L'Adige"], answer: 0, info: "Il Po è lungo circa 652 km e sfocia nel Mar Adriatico." },
+      { difficulty: 3, category: "Tecnologia e Logica", q: "Cosa significa la sigla 'WWW' all'inizio degli indirizzi web?", options: ["World Wide Web", "World Wireless Window", "Web Wide Work", "Wide World Wire"], answer: 0, info: "Il World Wide Web fu ideato da Tim Berners-Lee al CERN nel 1989." },
+      { difficulty: 3, category: "Curiosità e Misteri", q: "Quale paese europeo ha la forma geografica di uno stivale?", options: ["Italia", "Spagna", "Grecia", "Portogallo"], answer: 0, info: "La penisola italiana è universalmente riconosciuta per la sua silhouette a stivale." },
 
-      // LIVELLO 4 (Facile+)
-      { difficulty: 4, category: "Arte e Letteratura", q: "Chi ha dipinto la celebre 'Gioconda' conservata al Museo del Louvre?", options: ["Leonardo da Vinci", "Michelangelo", "Raffaello", "Caravaggio"], answer: 0, info: "Leonardo da Vinci dipinse il ritratto di Lisa Gherardini all'inizio del XVI secolo." },
-      { difficulty: 4, category: "Tecnologia e Logica", q: "Cosa significa l'acronimo 'PDF' usato per i documenti digitali?", options: ["Portable Document Format", "Personal Data File", "Public Digital Folder", "Print Document Form"], answer: 0, info: "Il formato PDF fu sviluppato da Adobe negli anni '90 per mantenere impaginazione fissa su ogni dispositivo." },
-      { difficulty: 4, category: "Film e Serie TV", q: "In quale serie TV ambientata ad Albuquerque un professore di chimica diventa produttore di metanfetamine?", options: ["Breaking Bad", "Narcos", "The Wire", "Ozark"], answer: 0, info: "Walter White è interpretato da Bryan Cranston nella serie creata da Vince Gilligan." },
-      { difficulty: 4, category: "Spazio e Astronomia", q: "Qual è il pianeta del Sistema Solare celebre per i suoi vistosi anelli ghiacciati?", options: ["Saturno", "Marte", "Mercurio", "Venere"], answer: 0, info: "Anche Giove, Urano e Nettuno hanno anelli, ma quelli di Saturno sono i più estesi e luminosi." },
+      // LIVELLO 4
+      { difficulty: 4, category: "Sport", q: "In quale sport si utilizza il termine 'ace' per indicare un punto diretto su battuta?", options: ["Tennis", "Nuoto", "Ciclismo", "Scherma"], answer: 0, info: "Nel tennis (e nella pallavolo) l'ace è un servizio vincente non toccato dall'avversario." },
+      { difficulty: 4, category: "Scienza e Natura", q: "A quale temperatura bolle l'acqua distillata a livello del mare?", options: ["100 °C", "90 °C", "80 °C", "120 °C"], answer: 0, info: "Alla pressione atmosferica standard (1 atm), l'acqua bolle a 100 °C." },
+      { difficulty: 4, category: "Tradizioni e Cultura", q: "In quale regione italiana si trova il borgo di Ripacandida?", options: ["Basilicata", "Puglia", "Calabria", "Campania"], answer: 0, info: "Ripacandida sorge nell'area del Vulture-Melfese in provincia di Potenza, Basilicata." },
+      { difficulty: 4, category: "Film e Serie TV", q: "Quale regista italiano ha diretto 'La vita è bella' vincendo l'Oscar nel 1999?", options: ["Roberto Benigni", "Giuseppe Tornatore", "Paolo Sorrentino", "Federico Fellini"], answer: 0, info: "Il film vinse 3 premi Oscar: miglior film straniero, miglior attore e migliore colonna sonora." },
 
-      // LIVELLO 5 (Soglia €1.000)
-      { difficulty: 5, category: "Medicina e Salute", q: "Quale vitamina viene sintetizzata principalmente dalla pelle grazie all'esposizione alla luce solare?", options: ["Vitamina D", "Vitamina C", "Vitamina B12", "Vitamina K"], answer: 0, info: "La vitamina D favorisce l'assorbimento del calcio e la salute delle ossa." },
-      { difficulty: 5, category: "Architettura e Design", q: "Quale celebre anfiteatro romano è noto anche come Anfiteatro Flavio?", options: ["Il Colosseo", "L'Arena di Verona", "Il Teatro di Marcello", "Il Circo Massimo"], answer: 0, info: "Fu iniziato da Vespasiano nel 70-72 d.C. e inaugurato da Tito nell'80 d.C." },
-      { difficulty: 5, category: "Sport", q: "Quale pilota italiano di MotoGP ha vinto 9 titoli mondiali tra tutte le classi?", options: ["Valentino Rossi", "Giacomo Agostini", "Max Biaggi", "Loris Capirossi"], answer: 0, info: "Valentino Rossi ha conquistato 9 titoli mondiali (7 nella classe regina) con il numero 46." },
-      { difficulty: 5, category: "Curiosità e Misteri", q: "Qual è l'unico mammifero capace di volare attivamente?", options: ["Il pipistrello", "Lo scoiattolo volante", "Il pinguino", "L'ornitorinco"], answer: 0, info: "I chirotteri possiedono ali membranose che permettono un vero volo battente." },
+      // LIVELLO 5
+      { difficulty: 5, category: "Architettura e Design", q: "In quale città si trova il Colosseo (Anfiteatro Flavio)?", options: ["Roma", "Verona", "Pompei", "Capua"], answer: 0, info: "Inaugurato nell'80 d.C., è il più grande anfiteatro romano del mondo." },
+      { difficulty: 5, category: "Cibo e Cucina", q: "Quale spezia pregiata conferisce il tipico colore giallo dorato al risotto alla milanese?", options: ["Zafferano", "Curcuma", "Paprika", "Curry"], answer: 0, info: "Lo zafferano si ricava dagli stimmi del fiore Crocus sativus." },
+      { difficulty: 5, category: "Spazio e Astronomia", q: "Quale pianeta del Sistema Solare è celebre per il suo spettacolare sistema di anelli?", options: ["Saturno", "Marte", "Mercurio", "Venere"], answer: 0, info: "Gli anelli di Saturno sono composti principalmente da miliardi di frammenti di ghiaccio e roccia." },
+      { difficulty: 5, category: "Medicina e Salute", q: "Quale vitamina viene sintetizzata principalmente dalla pelle grazie all'esposizione solare?", options: ["Vitamina D", "Vitamina C", "Vitamina B12", "Vitamina K"], answer: 0, info: "La vitamina D è fondamentale per l'assorbimento del calcio e la salute delle ossa." },
 
-      // LIVELLO 6 (Intermedio)
-      { difficulty: 6, category: "Storia e Geografia", q: "Quale stretto separa l'Europa dall'Africa tra Spagna e Marocco?", options: ["Stretto di Gibilterra", "Stretto di Messina", "Stretto dei Dardanelli", "Stretto di Bering"], answer: 0, info: "Nel punto più stretto misura circa 14 chilometri." },
-      { difficulty: 6, category: "Film e Serie TV", q: "Quale regista italiano ha diretto 'La vita è bella', vincitore di 3 premi Oscar?", options: ["Roberto Benigni", "Giuseppe Tornatore", "Paolo Sorrentino", "Federico Fellini"], answer: 0, info: "Il film uscì nel 1997 e vinse gli Oscar nel 1999 per miglior film straniero, miglior attore e colonna sonora." },
-      { difficulty: 6, category: "Scienza e Natura", q: "Qual è il simbolo chimico dell'oro nella tavola periodica?", options: ["Au", "Ag", "Or", "Fe"], answer: 0, info: "Deriva dal termine latino 'aurum', mentre Ag indica l'argento ('argentum')." },
-      { difficulty: 6, category: "Cibo e Cucina", q: "Da quale spezia si ricavano i preziosi stimmi rossi del fiore Crocus sativus?", options: ["Zafferano", "Curcuma", "Paprika", "Cardamomo"], answer: 0, info: "Servono oltre 150.000 fiori raccolti a mano per ottenere un chilogrammo di zafferano essiccato." },
+      // LIVELLO 6
+      { difficulty: 6, category: "Storia e Geografia", q: "In quale anno avvenne lo sbarco dell'uomo sulla Luna con la missione Apollo 11?", options: ["1969", "1965", "1971", "1967"], answer: 0, info: "Il 20 luglio 1969 Neil Armstrong e Buzz Aldrin posarono piede sulla superficie lunare." },
+      { difficulty: 6, category: "Arte e Letteratura", q: "Chi scrisse 'I Promessi Sposi'?", options: ["Alessandro Manzoni", "Dante Alighieri", "Giovanni Boccaccio", "Luigi Pirandello"], answer: 0, info: "L'edizione definitiva ('quarantana') fu pubblicata tra il 1840 e il 1842." },
+      { difficulty: 6, category: "Musica", q: "Chi compose 'Le quattro stagioni'?", options: ["Antonio Vivaldi", "Wolfgang Amadeus Mozart", "Johann Sebastian Bach", "Gioachino Rossini"], answer: 0, info: "I quattro concerti per violino furono pubblicati ad Amsterdam nel 1725." },
+      { difficulty: 6, category: "Curiosità e Misteri", q: "Qual è l'unico mammifero capace di volare attivamente?", options: ["Il pipistrello", "Lo scoiattolo volante", "Il pinguino", "Lo struzzo"], answer: 0, info: "I chirotteri (pipistrelli) sono gli unici mammiferi dotati di vero volo battuto." },
 
       // LIVELLO 7 (Traguardo Garantito €5.000)
-      { difficulty: 7, category: "Arte e Letteratura", q: "Come viene soprannominato il ciclo di affreschi cinquecenteschi del Santuario di San Donato a Ripacandida?", options: ["La Bibbia di Ripacandida", "La Sistina del Sud", "Il Codice Lucano", "Il Giudizio del Vulture"], answer: 0, info: "Il ciclo narra episodi dell'Antico e del Nuovo Testamento ed è valso al santuario l'appellativo di 'piccola Assisi lucana'." },
-      { difficulty: 7, category: "Medicina e Salute", q: "Quale scienziato scozzese scoprì la penicillina nel 1928?", options: ["Alexander Fleming", "Louis Pasteur", "Robert Koch", "Edward Jenner"], answer: 0, info: "Fleming osservò l'azione antibatterica della muffa Penicillium notatum in una capsula di Petri." },
-      { difficulty: 7, category: "Spazio e Astronomia", q: "Come si chiama la galassia a spirale più vicina alla Via Lattea visibile anche a occhio nudo?", options: ["Galassia di Andromeda", "Galassia del Triangolo", "Galassia Sombrero", "Grande Nube di Magellano"], answer: 0, info: "Andromeda (M31) dista circa 2,5 milioni di anni luce dalla Terra." },
-      { difficulty: 7, category: "Sport", q: "In quale anno la Nazionale italiana di calcio vinse il Mondiale in Spagna con la celebre esultanza di Marco Tardelli?", options: ["1982", "1978", "1990", "2006"], answer: 0, info: "L'Italia batté la Germania Ovest 3-1 nella finale del Santiago Bernabéu l'11 luglio 1982." },
+      { difficulty: 7, category: "Scienza e Natura", q: "Qual è il metallo più abbondante nella crosta terrestre?", options: ["Alluminio", "Ferro", "Rame", "Oro"], answer: 0, info: "L'alluminio rappresenta circa l'8% della massa della crosta terrestre." },
+      { difficulty: 7, category: "Sport", q: "Quante medaglie d'oro olimpiche ha vinto complessivamente il nuotatore Michael Phelps?", options: ["23", "18", "15", "28"], answer: 0, info: "Michael Phelps detiene il record assoluto con 28 medaglie olimpiche totali, di cui 23 d'oro." },
+      { difficulty: 7, category: "Tecnologia e Logica", q: "Quale linguaggio di programmazione prende il nome dal gruppo comico britannico 'Monty Python'?", options: ["Python", "Java", "Ruby", "C++"], answer: 0, info: "Guido van Rossum creò Python alla fine degli anni Ottanta scegliendo il nome in omaggio ai Monty Python." },
+      { difficulty: 7, category: "Film e Serie TV", q: "In quale città è ambientata la serie televisiva 'Breaking Bad'?", options: ["Albuquerque", "Phoenix", "Dallas", "Denver"], answer: 0, info: "La serie creata da Vince Gilligan è ambientata ad Albuquerque, nel Nuovo Messico." },
 
-      // LIVELLO 8 (Intermedio+)
-      { difficulty: 8, category: "Architettura e Design", q: "Quale architetto progettò la celebre 'Casa sulla cascata' (Fallingwater) in Pennsylvania?", options: ["Frank Lloyd Wright", "Le Corbusier", "Renzo Piano", "Ludwig Mies van der Rohe"], answer: 0, info: "Costruita tra il 1936 e il 1939, è un capolavoro dell'architettura organica." },
-      { difficulty: 8, category: "Tecnologia e Logica", q: "Chi è considerata la prima programmatrice della storia per aver scritto un algoritmo per la macchina analitica di Babbage?", options: ["Ada Lovelace", "Grace Hopper", "Marie Curie", "Hedy Lamarr"], answer: 0, info: "Nel 1843 pubblicò le note sul calcolo dei numeri di Bernoulli." },
-      { difficulty: 8, category: "Musica", q: "Quale compositore italiano scrisse 'Le quattro stagioni' nel XVIII secolo?", options: ["Antonio Vivaldi", "Giuseppe Verdi", "Gioachino Rossini", "Niccolò Paganini"], answer: 0, info: "I quattro concerti per violino furono pubblicati ad Amsterdam nel 1725." },
-      { difficulty: 8, category: "Curiosità e Misteri", q: "Quale lingua parlata in Europa non appartiene alla famiglia indoeuropea ed è considerata un isolato linguistico?", options: ["Il basco", "Il catalano", "Il portoghese", "Il gallese"], answer: 0, info: "L'euskara (basco) è parlato nei Paesi Baschi tra Spagna e Francia e precede l'arrivo delle lingue indoeuropee." },
+      // LIVELLO 8
+      { difficulty: 8, category: "Storia e Geografia", q: "Quale stretto separa l'Europa dall'Africa tra Spagna e Marocco?", options: ["Stretto di Gibilterra", "Stretto di Messina", "Stretto dei Dardanelli", "Stretto di Bering"], answer: 0, info: "Nel punto più stretto misura circa 14,3 chilometri." },
+      { difficulty: 8, category: "Architettura e Design", q: "Chi progettò il celebre Museo Guggenheim di Bilbao inaugurato nel 1997?", options: ["Frank Gehry", "Renzo Piano", "Zaha Hadid", "Norman Foster"], answer: 0, info: "Rivestito in titanio, è uno dei simboli dell'architettura decostruttivista." },
+      { difficulty: 8, category: "Cibo e Cucina", q: "Qual è il formaggio erborinato italiano DOP prodotto principalmente tra Piemonte e Lombardia?", options: ["Gorgonzola", "Roquefort", "Stilton", "Castelmagno"], answer: 0, info: "Il Gorgonzola DOP deve il suo nome all'omonima cittadina alle porte di Milano." },
+      { difficulty: 8, category: "Curiosità e Misteri", q: "Quanti fusi orari terrestri attraversa complessivamente la Russia da ovest a est?", options: ["11", "7", "9", "5"], answer: 0, info: "La Russia si estende su 11 fusi orari, da UTC+2 (Kaliningrad) a UTC+12 (Kamčatka)." },
 
-      // LIVELLO 9 (Intermedio Alto)
-      { difficulty: 9, category: "Film e Serie TV", q: "In quale film di Christopher Nolan i protagonisti entrano nei sogni altrui attraverso livelli condivisi?", options: ["Inception", "Interstellar", "Tenet", "Memento"], answer: 0, info: "Uscito nel 2010 con Leonardo DiCaprio, vinse quattro premi Oscar tecnici." },
-      { difficulty: 9, category: "Scienza e Natura", q: "Quale fenomeno fisico spiega perché il cielo appare azzurro durante il giorno?", options: ["Diffusione di Rayleigh", "Effetto Doppler", "Riflessione totale", "Effetto fotoelettrico"], answer: 0, info: "Le molecole dell'atmosfera diffondono maggiormente le lunghezze d'onda più corte della luce solare (blu/violetto)." },
-      { difficulty: 9, category: "Storia e Geografia", q: "Quale antico popolo costruì la città di Petra scavata nella roccia nell'attuale Giordania?", options: ["I Nabatei", "I Fenici", "Gli Ittiti", "I Assiri"], answer: 0, info: "I Nabatei svilupparono Petra come snodo carovaniero tra il IV secolo a.C. e il I secolo d.C." },
+      // LIVELLO 9
+      { difficulty: 9, category: "Arte e Letteratura", q: "Chi dipinse la celebre 'Notte stellata' conservata al MoMA di New York?", options: ["Vincent van Gogh", "Claude Monet", "Pablo Picasso", "Salvador Dalí"], answer: 0, info: "Van Gogh dipinse il quadro nel giugno 1889 durante il soggiorno a Saint-Rémy-de-Provence." },
+      { difficulty: 9, category: "Musica", q: "Quale strumento suonava principalmente il leggendario musicista jazz Miles Davis?", options: ["Tromba", "Sassofono tenore", "Contrabbasso", "Batteria"], answer: 0, info: "Miles Davis fu uno dei più influenti trombettisti e innovatori del jazz del XX secolo." },
+      { difficulty: 9, category: "Storia e Geografia", q: "Quale antico popolo costruì la città di Petra scavata nella roccia nell'attuale Giordania?", options: ["I Nabatei", "I Fenici", "Gli Ittiti", "Gli Assiri"], answer: 0, info: "I Nabatei svilupparono Petra come snodo carovaniero tra il IV secolo a.C. e il I secolo d.C." },
       { difficulty: 9, category: "Medicina e Salute", q: "Quale parte dell'occhio umano regola la quantità di luce che entra attraverso la pupilla?", options: ["L'iride", "La retina", "Il cristallino", "La cornea"], answer: 0, info: "L'iride è il diaframma muscolare pigmentato che determina anche il colore degli occhi." },
 
       // LIVELLO 10 (Traguardo Garantito €32.000)
@@ -538,25 +498,25 @@
       { difficulty: 10, category: "Sport", q: "Chi è l'unico atleta ad aver vinto medaglie d'oro olimpiche sia nei 100 metri piani che nel salto in lungo in quattro edizioni consecutive?", options: ["Carl Lewis", "Jesse Owens", "Usain Bolt", "Bob Beamon"], answer: 0, info: "Carl Lewis vinse l'oro nel salto in lungo a Los Angeles 1984, Seul 1988, Barcellona 1992 e Atlanta 1996." },
       { difficulty: 10, category: "Arte e Letteratura", q: "Chi è l'autore del romanzo 'Il nome della rosa', ambientato in un'abbazia benedettina nel 1327?", options: ["Umberto Eco", "Italo Calvino", "Primo Levi", "Leonardo Sciascia"], answer: 0, info: "Pubblicato nel 1980, ha per protagonista il francescano Guglielmo da Baskerville." },
 
-      // LIVELLO 11 (Difficile)
+      // LIVELLO 11
       { difficulty: 11, category: "Architettura e Design", q: "Chi progettò la cupola autoportante in muratura di Santa Maria del Fiore a Firenze senza centine tradizionali?", options: ["Filippo Brunelleschi", "Leon Battista Alberti", "Donato Bramante", "Giorgio Vasari"], answer: 0, info: "Brunelleschi utilizzò una doppia calotta con muratura a spina di pesce completata nel 1436." },
       { difficulty: 11, category: "Medicina e Salute", q: "Quale neurotrasmettitore è maggiormente associato ai circuiti cerebrali della ricompensa e del controllo motorio?", options: ["Dopamina", "Istamina", "Melatonina", "Ossitocina"], answer: 0, info: "La carenza di dopamina nella substantia nigra è correlata al morbo di Parkinson." },
       { difficulty: 11, category: "Film e Serie TV", q: "Quale regista giapponese diresse 'I sette samurai' nel 1954?", options: ["Akira Kurosawa", "Hayao Miyazaki", "Yasujirō Ozu", "Takeshi Kitano"], answer: 0, info: "Il film ispirò successivamente anche il celebre western americano 'I magnifici sette'." },
       { difficulty: 11, category: "Cibo e Cucina", q: "Quale composto chimico è responsabile della sensazione di piccantezza nel peperoncino?", options: ["Capsaicina", "Piperina", "Caffeina", "Teobromina"], answer: 0, info: "La capsaicina stimola i recettori del calore (TRPV1) presenti sulle mucose." },
 
-      // LIVELLO 12 (Difficile+)
+      // LIVELLO 12
       { difficulty: 12, category: "Tecnologia e Logica", q: "Quale algoritmo di crittografia asimmetrica prende il nome dalle iniziali dei suoi inventori Rivest, Shamir e Adleman?", options: ["RSA", "AES", "SHA-256", "MD5"], answer: 0, info: "Presentato nel 1977, RSA basa la sua sicurezza sulla difficoltà di fattorizzare numeri interi molto grandi." },
       { difficulty: 12, category: "Curiosità e Misteri", q: "Come si chiama il celebre manoscritto illustrato del XV secolo scritto in un alfabeto tuttora indecifrato?", options: ["Manoscritto Voynich", "Codice Leicester", "Papiro di Ebers", "Libro di Kells"], answer: 0, info: "Conservato alla Beinecke Library di Yale, è datato al radiocarbonio tra il 1404 e il 1438." },
       { difficulty: 12, category: "Scienza e Natura", q: "Qual è il punto più profondo conosciuto degli oceani terrestri, situato nella Fossa delle Marianne?", options: ["Abisso Challenger", "Fossa di Giava", "Abisso Milwaukee", "Fossa delle Tonga"], answer: 0, info: "L'Abisso Challenger raggiunge una profondità di quasi 11.000 metri sotto il livello del mare." },
       { difficulty: 12, category: "Musica", q: "Quale opera di Giuseppe Verdi fu commissionata in occasione dell'apertura del canale di Suez e debuttò al Cairo nel 1871?", options: ["Aida", "Nabucco", "La traviata", "Otello"], answer: 0, info: "Aida andò in scena al Teatro Khediviale dell'Opera del Cairo il 24 dicembre 1871." },
 
-      // LIVELLO 13 (Esperto)
+      // LIVELLO 13
       { difficulty: 13, category: "Storia e Geografia", q: "Quale trattato del 1648 pose fine alla Guerra dei Trent'anni in Europa?", options: ["Pace di Westfalia", "Trattato di Utrecht", "Pace di Augusta", "Congresso di Vienna"], answer: 0, info: "La Pace di Westfalia inaugurò il moderno concetto di sovranità statale europea." },
       { difficulty: 13, category: "Spazio e Astronomia", q: "Come si chiama il confine attorno a un buco nero oltre il quale nemmeno la luce può sfuggire?", options: ["Orizzonte degli eventi", "Sfera di Dyson", "Limite di Roche", "Nube di Oort"], answer: 0, info: "Il raggio dell'orizzonte degli eventi per un buco nero non rotante è detto raggio di Schwarzschild." },
       { difficulty: 13, category: "Sport", q: "Quale tennista svedese vinse cinque titoli consecutivi a Wimbledon tra il 1976 e il 1980?", options: ["Björn Borg", "Stefan Edberg", "Mats Wilander", "Boris Becker"], answer: 0, info: "La finale del 1980 contro John McEnroe è considerata una delle partite più leggendarie della storia del tennis." },
       { difficulty: 13, category: "Arte e Letteratura", q: "Chi scolpì l'estasi di Santa Teresa d'Avila nella Cappella Cornaro a Roma?", options: ["Gian Lorenzo Bernini", "Antonio Canova", "Donatello", "Benvenuto Cellini"], answer: 0, info: "Realizzata tra il 1647 e il 1652 nella chiesa di Santa Maria della Vittoria, è un capolavoro del Barocco." },
 
-      // LIVELLO 14 (Esperto+)
+      // LIVELLO 14
       { difficulty: 14, category: "Medicina e Salute", q: "Quale proteina presente nei globuli rossi lega l'ossigeno nei polmoni per trasportarlo ai tessuti?", options: ["Emoglobina", "Insulina", "Cheratina", "Fibrinogeno"], answer: 0, info: "Ogni molecola di emoglobina contiene quattro gruppi eme con atomi di ferro in grado di legare ossigeno." },
       { difficulty: 14, category: "Architettura e Design", q: "Quale scuola tedesca d'arte, design e architettura fu fondata da Walter Gropius a Weimar nel 1919?", options: ["Bauhaus", "De Stijl", "Art Nouveau", "Costruttivismo"], answer: 0, info: "Il Bauhaus rivoluzionò il design industriale e l'architettura moderna unendo arte e tecnica." },
       { difficulty: 14, category: "Film e Serie TV", q: "Quale pellicola muta tedesca del 1927, diretta da Fritz Lang, è considerata il capostipite del cinema di fantascienza distopico?", options: ["Metropolis", "Nosferatu", "Il gabinetto del dottor Caligari", "M - Il mostro di Düsseldorf"], answer: 0, info: "Metropolis fu il primo film inserito nel registro Memoria del Mondo dell'UNESCO." },
@@ -570,61 +530,170 @@
     ];
 
     // =========================================================
-    // 4. GENERATORE PROCEDURALE DI DOMANDE EXTRA (PER VARIETÀ INFINITA)
+    // 4. GENERATORE PROCEDURALE COMBINATORIO (CENTINAIA DI QUIZ UNICI)
     // =========================================================
     function generateProceduralQuestions() {
       const generated = [];
 
-      // Calcolo progressivo (Livelli 1 -> 15)
-      const mathTemplates = [
-        { diff: 1, q: "Quanto fa 15 + 27?", correct: "42", wrong: ["32", "52", "44"], info: "15 + 27 = 42." },
-        { diff: 2, q: "Qual è il risultato di 8 × 7?", correct: "56", wrong: ["54", "63", "48"], info: "8 moltiplicato per 7 dà 56." },
-        { diff: 4, q: "Quanti minuti ci sono in 3 ore e mezza?", correct: "210", wrong: ["180", "240", "195"], info: "3 × 60 + 30 = 210 minuti." },
-        { diff: 6, q: "Qual è il 25% di 360?", correct: "90", wrong: ["72", "120", "85"], info: "Il 25% corrisponde a un quarto: 360 / 4 = 90." },
-        { diff: 9, q: "Qual è il numero primo immediatamente successivo a 31?", correct: "37", wrong: ["33", "35", "39"], info: "33 e 39 sono divisibili per 3, 35 per 5: il primo successivo è 37." },
-        { diff: 12, q: "Quanto vale 2 elevato alla decima potenza (2¹⁰)?", correct: "1024", wrong: ["512", "2048", "1000"], info: "2¹⁰ = 1024, base dei prefissi binari informatici (1 KiB)." },
-        { diff: 15, q: "Qual è il settimo numero della successione di Fibonacci partendo da 1, 1, 2, 3, 5...?", correct: "13", wrong: ["8", "21", "11"], info: "La sequenza è 1, 1, 2, 3, 5, 8, 13." }
-      ];
-
-      mathTemplates.forEach((m) => {
+      // A) Matematica & Logica dinamica su più livelli (1..15)
+      for (let i = 0; i < 35; i++) {
+        const a = 12 + ((i * 7) % 38);
+        const b = 14 + ((i * 11) % 45);
+        const sum = a + b;
         generated.push({
-          difficulty: m.diff,
+          difficulty: 1 + (i % 2),
           category: "Tecnologia e Logica",
-          q: m.q,
-          options: [m.correct, ...m.wrong],
+          q: `Quanto fa ${a} + ${b}?`,
+          options: [String(sum), String(sum + 10), String(sum - 4), String(sum + 2)],
           answer: 0,
-          info: m.info
+          info: `Calcolo aritmetico diretto: ${a} + ${b} = ${sum}.`
         });
-      });
 
-      // Capitali e geografia extra calibrata
-      const geoExtras = [
-        { diff: 2, country: "Francia", capital: "Parigi", wrong: ["Lione", "Marsiglia", "Nizza"] },
-        { diff: 3, country: "Spagna", capital: "Madrid", wrong: ["Barcellona", "Siviglia", "Valencia"] },
-        { diff: 5, country: "Portogallo", capital: "Lisbona", wrong: ["Porto", "Coimbra", "Faro"] },
-        { diff: 8, country: "Canada", capital: "Ottawa", wrong: ["Toronto", "Vancouver", "Montréal"] },
-        { diff: 11, country: "Australia", capital: "Canberra", wrong: ["Sydney", "Melbourne", "Perth"] },
-        { diff: 13, country: "Kazakistan", capital: "Astana", wrong: ["Almaty", "Tashkent", "Bishkek"] }
+        const m1 = 6 + (i % 9);
+        const m2 = 7 + ((i * 3) % 11);
+        const prod = m1 * m2;
+        generated.push({
+          difficulty: 3 + (i % 3),
+          category: "Tecnologia e Logica",
+          q: `Qual è il risultato esatto di ${m1} × ${m2}?`,
+          options: [String(prod), String(prod + m1), String(prod - m2), String(prod + 4)],
+          answer: 0,
+          info: `${m1} moltiplicato per ${m2} equivale a ${prod}.`
+        });
+
+        const pctBase = (i + 2) * 40;
+        const pctVal = Math.round(pctBase * 0.25);
+        generated.push({
+          difficulty: 6 + (i % 3),
+          category: "Tecnologia e Logica",
+          q: `Quanto corrisponde il 25% di ${pctBase}?`,
+          options: [String(pctVal), String(pctVal + 15), String(Math.round(pctBase * 0.2)), String(pctVal - 5)],
+          answer: 0,
+          info: `Il 25% di ${pctBase} si ottiene dividendo per 4: ${pctVal}.`
+        });
+
+        const exp = 6 + (i % 7);
+        const powVal = Math.pow(2, exp);
+        generated.push({
+          difficulty: 10 + (i % 5),
+          category: "Tecnologia e Logica",
+          q: `In informatica binaria, quanto vale 2 elevato alla ${exp}ª potenza (2^${exp})?`,
+          options: [String(powVal), String(powVal / 2), String(powVal * 2), String(powVal + 64)],
+          answer: 0,
+          info: `2^${exp} = ${powVal}, potenza fondamentale nel sistema binario.`
+        });
+      }
+
+      // B) Atlante Mondiale (Capitali & Continenti calibrati 2..14)
+      const worldCapitals = [
+        { diff: 2, country: "Germania", capital: "Berlino", wrong: ["Monaco di Baviera", "Amburgo", "Francoforte"] },
+        { diff: 2, country: "Regno Unito", capital: "Londra", wrong: ["Manchester", "Liverpool", "Edimburgo"] },
+        { diff: 3, country: "Grecia", capital: "Atene", wrong: ["Salonicco", "Patrasso", "Corinto"] },
+        { diff: 3, country: "Giappone", capital: "Tokyo", wrong: ["Kyoto", "Osaka", "Hiroshima"] },
+        { diff: 4, country: "Egitto", capital: "Il Cairo", wrong: ["Alessandria", "Luxor", "Giza"] },
+        { diff: 4, country: "Argentina", capital: "Buenos Aires", wrong: ["Córdoba", "Rosario", "Mendoza"] },
+        { diff: 5, country: "Norvegia", capital: "Oslo", wrong: ["Bergen", "Trondheim", "Stavanger"] },
+        { diff: 5, country: "Svezia", capital: "Stoccolma", wrong: ["Göteborg", "Malmö", "Uppsala"] },
+        { diff: 6, country: "Finlandia", capital: "Helsinki", wrong: ["Tampere", "Turku", "Oulu"] },
+        { diff: 6, country: "Polonia", capital: "Varsavia", wrong: ["Cracovia", "Danzica", "Breslavia"] },
+        { diff: 7, country: "Brasile", capital: "Brasilia", wrong: ["Rio de Janeiro", "San Paolo", "Salvador"] },
+        { diff: 7, country: "Corea del Sud", capital: "Seul", wrong: ["Busan", "Incheon", "Daegu"] },
+        { diff: 8, country: "Svizzera", capital: "Berna", wrong: ["Zurigo", "Ginevra", "Basilea"] },
+        { diff: 8, country: "Turchia", capital: "Ankara", wrong: ["Istanbul", "Smirne", "Adalia"] },
+        { diff: 9, country: "Marocco", capital: "Rabat", wrong: ["Casablanca", "Marrakech", "Fès"] },
+        { diff: 9, country: "Sudafrica", capital: "Pretoria", wrong: ["Johannesburg", "Durban", "Port Elizabeth"] },
+        { diff: 10, country: "Nuova Zelanda", capital: "Wellington", wrong: ["Auckland", "Christchurch", "Hamilton"] },
+        { diff: 10, country: "Cile", capital: "Santiago del Cile", wrong: ["Valparaíso", "Concepción", "Antofagasta"] },
+        { diff: 11, country: "Islanda", capital: "Reykjavík", wrong: ["Akureyri", "Kópavogur", "Hafnarfjörður"] },
+        { diff: 12, country: "Vietnam", capital: "Hanoi", wrong: ["Ho Chi Minh", "Da Nang", "Hué"] },
+        { diff: 13, country: "Mongolia", capital: "Ulan Bator", wrong: ["Erdenet", "Darkhan", "Choibalsan"] },
+        { diff: 14, country: "Bhutan", capital: "Thimphu", wrong: ["Paro", "Punakha", "Phuntsholing"] }
       ];
 
-      geoExtras.forEach((g) => {
+      worldCapitals.forEach((g) => {
         generated.push({
           difficulty: g.diff,
           category: "Storia e Geografia",
-          q: `Qual è la capitale ufficiale di questo Stato: ${g.country}?`,
+          q: `Qual è la capitale ufficiale di questo Paese: ${g.country}?`,
           options: [g.capital, ...g.wrong],
           answer: 0,
-          info: `${g.capital} è la capitale amministrativa e politica di ${g.country}.`
+          info: `${g.capital} è la capitale ufficiale di ${g.country}.`
         });
       });
 
-      return generated;
+      // C) Tavola Periodica & Elementi Chimici (Livelli 4..15)
+      const chemElements = [
+        { diff: 4, sym: "O", name: "Ossigeno", wrong: ["Oro", "Osmio", "Oganesson"] },
+        { diff: 4, sym: "Fe", name: "Ferro", wrong: ["Fluoro", "Fosforo", "Fermio"] },
+        { diff: 5, sym: "Na", name: "Sodio", wrong: ["Azoto", "Nichel", "Neon"] },
+        { diff: 6, sym: "K", name: "Potassio", wrong: ["Kripton", "Calcio", "Cobalto"] },
+        { diff: 7, sym: "Ag", name: "Argento", wrong: ["Oro", "Alluminio", "Argon"] },
+        { diff: 8, sym: "Cu", name: "Rame", wrong: ["Carbonio", "Curio", "Cromo"] },
+        { diff: 9, sym: "Pb", name: "Piombo", wrong: ["Platino", "Palladio", "Plutonio"] },
+        { diff: 10, sym: "Hg", name: "Mercurio", wrong: ["Magnesio", "Manganese", "Molibdeno"] },
+        { diff: 11, sym: "Sn", name: "Stagno", wrong: ["Stronzio", "Selenio", "Silicio"] },
+        { diff: 13, sym: "W", name: "Tungsteno", wrong: ["Vanadio", "Titanio", "Torio"] },
+        { diff: 15, sym: "Sb", name: "Antimonio", wrong: ["Samario", "Scandio", "Stronzio"] }
+      ];
+
+      chemElements.forEach((el) => {
+        generated.push({
+          difficulty: el.diff,
+          category: "Scienza e Natura",
+          q: `Quale elemento chimico corrisponde al simbolo "${el.sym}" nella tavola periodica?`,
+          options: [el.name, ...el.wrong],
+          answer: 0,
+          info: `Il simbolo chimico ${el.sym} identifica l'elemento ${el.name}.`
+        });
+      });
+
+      // D) Cultura Pop, Cinema, Sport, Medicina e Curiosità Extra (Livelli 1..15)
+      const extraThemedBank = [
+        { difficulty: 1, category: "Sport", q: "Quanti tempi regolamentari si giocano in una partita di basket FIBA?", options: ["4 quarti", "2 tempi", "3 periodi", "5 set"], answer: 0, info: "Nel basket FIBA si disputano 4 quarti da 10 minuti ciascuno." },
+        { difficulty: 1, category: "Cibo e Cucina", q: "Quale cereale è la base del risotto tradizionale italiano?", options: ["Riso", "Orzo", "Farro", "Mais"], answer: 0, info: "Varietà come Carnaroli, Arborio e Vialone Nano sono ideali per il risotto." },
+        { difficulty: 2, category: "Film e Serie TV", q: "Di che colore è la pillola che Neo sceglie in 'Matrix' per scoprire la verità?", options: ["Rossa", "Blu", "Verde", "Gialla"], answer: 0, info: "Morpheus offre a Neo la pillola blu per restare nell'illusione o quella rossa per conoscere la verità." },
+        { difficulty: 3, category: "Medicina e Salute", q: "Quale gruppo sanguigno è definito 'donatore universale' di globuli rossi?", options: ["0 negativo (0-)", "AB positivo (AB+)", "A positivo (A+)", "B negativo (B-)"], answer: 0, info: "Il gruppo 0- è privo degli antigeni A, B e Rh sui globuli rossi." },
+        { difficulty: 4, category: "Spazio e Astronomia", q: "Qual è il pianeta più grande del nostro Sistema Solare?", options: ["Giove", "Saturno", "Nettuno", "Urano"], answer: 0, info: "Giove ha una massa oltre due volte superiore a quella di tutti gli altri pianeti messi insieme." },
+        { difficulty: 5, category: "Musica", q: "Quanti tasti ha un pianoforte moderno standard da concerto?", options: ["88", "76", "61", "96"], answer: 0, info: "Un pianoforte standard possiede 52 tasti bianchi e 36 tasti neri (88 in totale)." },
+        { difficulty: 6, category: "Architettura e Design", q: "In quale città italiana si trova la celebre Torre Pendente di Piazza dei Miracoli?", options: ["Pisa", "Lucca", "Siena", "Bologna"], answer: 0, info: "La Torre di Pisa fu iniziata nel 1173 e deve la sua inclinazione al cedimento del terreno." },
+        { difficulty: 7, category: "Curiosità e Misteri", q: "Quale animale ha tre cuori e sangue di colore blu-azzurro ricco di rame?", options: ["Il polpo", "Lo squalo bianco", "La balenottera azzurra", "Il coccodrillo"], answer: 0, info: "Il polpo usa emocianina (a base di rame) anziché emoglobina per trasportare ossigeno." },
+        { difficulty: 8, category: "Sport", q: "Quale ciclista italiano vinse sia il Giro d'Italia che il Tour de France nello stesso anno nel 1998?", options: ["Marco Pantani", "Fausto Coppi", "Gino Bartali", "Vincenzo Nibali"], answer: 0, info: "Nel 1998 Marco Pantani realizzò la storica doppietta Giro-Tour." },
+        { difficulty: 9, category: "Film e Serie TV", q: "Come si chiama il continente immaginario in cui è ambientata gran parte della serie 'Il Trono di Spade'?", options: ["Westeros", "Terra di Mezzo", "Narnia", "Pandora"], answer: 0, info: "Westeros (Continente Occidentale) ospita i Sette Regni nella saga creata da George R.R. Martin." },
+        { difficulty: 10, category: "Medicina e Salute", q: "Qual è l'osso più lungo e robusto del corpo umano?", options: ["Femore", "Omero", "Tibia", "Radio"], answer: 0, info: "Il femore costituisce lo scheletro della coscia e sostiene gran parte del peso corporeo." },
+        { difficulty: 11, category: "Spazio e Astronomia", q: "Chi fu il primo essere umano a viaggiare nello spazio nel 1961 a bordo della Vostok 1?", options: ["Jurij Gagarin", "Neil Armstrong", "Buzz Aldrin", "Alan Shepard"], answer: 0, info: "Il 12 aprile 1961 Jurij Gagarin completò un'orbita attorno alla Terra in 108 minuti." },
+        { difficulty: 12, category: "Arte e Letteratura", q: "Quale poeta italiano scrisse 'L'infinito' nel 1819 a Recanati?", options: ["Giacomo Leopardi", "Ugo Foscolo", "Alessandro Manzoni", "Giovanni Pascoli"], answer: 0, info: "Composto sul colle Tabor a Recanati, è uno dei vertici della lirica italiana." },
+        { difficulty: 13, category: "Cibo e Cucina", q: "Quale vitigno autoctono è alla base del celebre vino rosso DOCG prodotto sulle pendici del Monte Vulture?", options: ["Aglianico", "Primitivo", "Negroamaro", "Sangiovese"], answer: 0, info: "L'Aglianico del Vulture è uno dei grandi vini rossi strutturati del Mezzogiorno d'Italia." },
+        { difficulty: 14, category: "Curiosità e Misteri", q: "Quale isoletta vulcanica del Pacifico è celebre per le centinaia di statue monolitiche chiamate Moai?", options: ["Isola di Pasqua (Rapa Nui)", "Isola di Pitcairn", "Isola di Guam", "Isola di Bora Bora"], answer: 0, info: "I Moai furono scolpiti dal popolo Rapa Nui tra il XIII e il XVI secolo." },
+        { difficulty: 15, category: "Architettura e Design", q: "Quale architetto catalano progettò la basilica della Sagrada Família a Barcellona?", options: ["Antoni Gaudí", "Santiago Calatrava", "Ricardo Bofill", "Rafael Moneo"], answer: 0, info: "Antoni Gaudí dedicò oltre quarant'anni della sua vita alla Sagrada Família fino al 1926." }
+      ];
+
+      return [...generated, ...extraThemedBank];
     }
 
     // =========================================================
-    // 5. STATO DEL GIOCO & EFFETTI SONORI (WEB AUDIO API)
+    // 5. STATO DEL GIOCO, MEMORIA ANTI-RIPETIZIONE & AUDIO
     // =========================================================
     const ALL_QUESTIONS_POOL = [...STATIC_QUESTIONS, ...generateProceduralQuestions()];
+    const SEEN_STORAGE_KEY = "il_miliardario_seen_questions_v1";
+
+    function loadSeenQuestionsSet() {
+      try {
+        const raw = localStorage.getItem(SEEN_STORAGE_KEY);
+        if (!raw) return new Set();
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? new Set(parsed) : new Set();
+      } catch (e) {
+        return new Set();
+      }
+    }
+
+    function saveSeenQuestionsSet(seenSet) {
+      try {
+        localStorage.setItem(SEEN_STORAGE_KEY, JSON.stringify([...seenSet]));
+      } catch (e) {}
+    }
+
+    const globalSeenQuestions = loadSeenQuestionsSet();
 
     let soundEnabled = true;
     let audioCtx = null;
@@ -694,45 +763,70 @@
     }
 
     function buildOrderedGameDeck(topic) {
-      const usedTexts = new Set();
+      const usedInThisMatch = new Set();
       const deck = [];
 
+      // Se l'utente ha già visto quasi tutto l'archivio, azzera lo storico per ricominciare un ciclo fresco
+      const topicPool = ALL_QUESTIONS_POOL.filter(
+        (item) => topic === "ALL" || item.category === topic
+      );
+      const unseenInTopic = topicPool.filter((item) => !globalSeenQuestions.has(item.q));
+      if (unseenInTopic.length < 15) {
+        topicPool.forEach((item) => globalSeenQuestions.delete(item.q));
+        saveSeenQuestionsSet(globalSeenQuestions);
+      }
+
       for (let step = 1; step <= 15; step++) {
-        // Cerca prima domande dello stesso esatto livello e tema
+        // 1. Priorità massima: domande MAI viste nelle partite precedenti, dello stesso livello e tema
         let candidates = ALL_QUESTIONS_POOL.filter(
           (item) =>
-            !usedTexts.has(item.q) &&
+            !usedInThisMatch.has(item.q) &&
+            !globalSeenQuestions.has(item.q) &&
             item.difficulty === step &&
             (topic === "ALL" || item.category === topic)
         );
 
-        // Se per un tema specifico mancano domande a quel preciso gradino, allarga gradualmente la finestra di difficoltà
+        // 2. Se mancano al livello esatto, cerca domande MAI viste nel tema con difficoltà vicina
         if (candidates.length === 0 && topic !== "ALL") {
           candidates = ALL_QUESTIONS_POOL.filter(
             (item) =>
-              !usedTexts.has(item.q) &&
+              !usedInThisMatch.has(item.q) &&
+              !globalSeenQuestions.has(item.q) &&
               item.category === topic &&
               Math.abs(item.difficulty - step) <= 3
           );
         }
 
-        // Fallback su qualsiasi domanda del livello esatto (o vicino) non ancora usata
+        // 3. Cerca domande MAI viste di qualsiasi tema vicino al livello richiesto
         if (candidates.length === 0) {
           candidates = ALL_QUESTIONS_POOL.filter(
-            (item) => !usedTexts.has(item.q) && Math.abs(item.difficulty - step) <= 1
+            (item) =>
+              !usedInThisMatch.has(item.q) &&
+              !globalSeenQuestions.has(item.q) &&
+              Math.abs(item.difficulty - step) <= 2
+          );
+        }
+
+        // 4. Fallback di sicurezza se servono altre domande non ancora usate nella partita corrente
+        if (candidates.length === 0) {
+          candidates = ALL_QUESTIONS_POOL.filter(
+            (item) => !usedInThisMatch.has(item.q) && Math.abs(item.difficulty - step) <= 2
           );
         }
 
         if (candidates.length === 0) {
-          candidates = ALL_QUESTIONS_POOL.filter((item) => !usedTexts.has(item.q));
+          candidates = ALL_QUESTIONS_POOL.filter((item) => !usedInThisMatch.has(item.q));
         }
 
         const chosen = shuffleArray(candidates)[0];
-        usedTexts.add(chosen.q);
+        usedInThisMatch.add(chosen.q);
+        globalSeenQuestions.add(chosen.q);
         deck.push(chosen);
       }
 
-      // Garanzia finale: ordina in modo strettamente non decrescente per difficoltà (dalla più facile alla più difficile)
+      saveSeenQuestionsSet(globalSeenQuestions);
+
+      // Ordina rigorosamente dalla più facile alla più difficile
       deck.sort((a, b) => a.difficulty - b.difficulty);
       return deck;
     }
@@ -788,7 +882,8 @@
     function updateHud() {
       const archiveBadge = document.getElementById("badge-archive-count");
       if (archiveBadge) {
-        archiveBadge.textContent = `Archivio: ${ALL_QUESTIONS_POOL.length} quiz`;
+        const remainingFresh = Math.max(0, ALL_QUESTIONS_POOL.length - globalSeenQuestions.size);
+        archiveBadge.textContent = `Inedite: ${remainingFresh} / ${ALL_QUESTIONS_POOL.length}`;
       }
 
       const currentLadder = PRIZE_LADDER[gameState.currentStepIndex];
