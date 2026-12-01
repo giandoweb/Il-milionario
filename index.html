@@ -1,0 +1,126 @@
+<!-- ... existing code ... -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#090d16" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Il Miliardario" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="application-name" content="Il Miliardario" />
+  <meta name="description" content="Il Miliardario - Web App Quiz Interattivo a 15 gradini con difficoltà crescente, aiuti classici e domande sempre diverse." />
+  <title>Il Miliardario - Web App Quiz</title>
+  <link id="pwa-manifest-link" rel="manifest" />
+  <link id="pwa-apple-icon" rel="apple-touch-icon" />
+  <script src="https://cdn.tailwindcss.com"></script>
+<!-- ... existing code ... -->
+          <span id="badge-archive-count" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-300 border border-amber-400/30">
+            Archivio: 0 quiz
+          </span>
+          <span id="badge-pwa-status" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">
+            Web App • Offline Ready
+          </span>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btn-install-app" type="button" class="hidden px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs sm:text-sm shadow-lg transition active:scale-95">
+          📲 Installa App
+        </button>
+        <label for="topic-select" class="sr-only">Filtra per tema</label>
+<!-- ... existing code ... -->
+    // =========================================================
+    // 1. CONFIGURAZIONE SCALA MONTEPREMI & WEB APP (PWA)
+    // =========================================================
+    (function setupProgressiveWebApp() {
+      try {
+        const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+          <defs>
+            <radialGradient id="bg" cx="50%" cy="45%" r="60%">
+              <stop offset="0%" stop-color="#1e293b"/>
+              <stop offset="100%" stop-color="#090d16"/>
+            </radialGradient>
+            <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#fde047"/>
+              <stop offset="50%" stop-color="#f59e0b"/>
+              <stop offset="100%" stop-color="#b45309"/>
+            </linearGradient>
+          </defs>
+          <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+          <circle cx="256" cy="256" r="196" fill="none" stroke="url(#gold)" stroke-width="18"/>
+          <circle cx="256" cy="256" r="164" fill="none" stroke="#38bdf8" stroke-opacity="0.35" stroke-width="6"/>
+          <text x="256" y="305" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="900" font-size="168" fill="url(#gold)">€</text>
+        </svg>`;
+        const iconUrl = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(iconSvg);
+        const appleIconEl = document.getElementById("pwa-apple-icon");
+        if (appleIconEl) appleIconEl.href = iconUrl;
+
+        const manifestData = {
+          name: "Il Miliardario - Quiz Interattivo",
+          short_name: "Il Miliardario",
+          description: "Gioco a quiz interattivo a 15 gradini con difficoltà crescente e domande sempre diverse.",
+          start_url: window.location.href,
+          display: "standalone",
+          orientation: "portrait",
+          background_color: "#090d16",
+          theme_color: "#090d16",
+          icons: [
+            { src: iconUrl, sizes: "192x192", type: "image/svg+xml", purpose: "any maskable" },
+            { src: iconUrl, sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" }
+          ]
+        };
+        const manifestBlob = new Blob([JSON.stringify(manifestData)], { type: "application/manifest+json" });
+        const manifestLink = document.getElementById("pwa-manifest-link");
+        if (manifestLink) manifestLink.href = URL.createObjectURL(manifestBlob);
+
+        // Registrazione Service Worker per supporto offline (ove supportato dal protocollo)
+        if ("serviceWorker" in navigator && (window.location.protocol === "https:" || window.location.hostname === "localhost")) {
+          const swCode = `
+            const CACHE_NAME = 'il-miliardario-v1';
+            self.addEventListener('install', (e) => {
+              self.skipWaiting();
+            });
+            self.addEventListener('activate', (e) => {
+              e.waitUntil(self.clients.claim());
+            });
+            self.addEventListener('fetch', (e) => {
+              if (e.request.method !== 'GET') return;
+              e.respondWith(
+                caches.open(CACHE_NAME).then((cache) =>
+                  fetch(e.request)
+                    .then((res) => {
+                      if (res && res.status === 200) cache.put(e.request, res.clone());
+                      return res;
+                    })
+                    .catch(() => cache.match(e.request))
+                )
+              );
+            });
+          `;
+          const swBlob = new Blob([swCode], { type: "application/javascript" });
+          navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
+        }
+
+        // Gestione prompt installazione Web App su Android/Chrome/Desktop
+        let deferredInstallPrompt = null;
+        const installBtn = document.getElementById("btn-install-app");
+        window.addEventListener("beforeinstallprompt", (e) => {
+          e.preventDefault();
+          deferredInstallPrompt = e;
+          if (installBtn) installBtn.classList.remove("hidden");
+        });
+
+        if (installBtn) {
+          installBtn.addEventListener("click", async () => {
+            if (!deferredInstallPrompt) return;
+            deferredInstallPrompt.prompt();
+            await deferredInstallPrompt.userChoice;
+            deferredInstallPrompt = null;
+            installBtn.classList.add("hidden");
+          });
+        }
+      } catch (err) {
+        console.warn("Inizializzazione PWA opzionale:", err);
+      }
+    })();
+
+    const PRIZE_LADDER = [
+<!-- ... existing code ... -->
