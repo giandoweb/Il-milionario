@@ -1,4 +1,7 @@
-<!-- ... existing code ... -->
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#090d16" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -11,13 +14,151 @@
   <link id="pwa-manifest-link" rel="manifest" />
   <link id="pwa-apple-icon" rel="apple-touch-icon" />
   <script src="https://cdn.tailwindcss.com"></script>
-<!-- ... existing code ... -->
-          <span id="badge-archive-count" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-300 border border-amber-400/30">
-            Archivio: 0 quiz
-          </span>
-          <span id="badge-pwa-status" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">
-            Web App • Offline Ready
-          </span>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      max-width: 100vw;
+      overflow-x: hidden;
+      font-family: 'Inter', sans-serif;
+      background: radial-gradient(circle at 50% 18%, #172554 0%, #090d16 55%, #04060b 100%);
+      color: #f8fafc;
+      min-height: 100dvh;
+    }
+
+    /* Cornice esagonale classica per domanda e risposte */
+    .millionaire-card {
+      background: linear-gradient(180deg, rgba(15, 23, 42, 0.94) 0%, rgba(9, 13, 22, 0.98) 100%);
+      border: 1.5px solid rgba(56, 189, 248, 0.35);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .answer-btn {
+      background: linear-gradient(180deg, rgba(15, 23, 42, 0.95) 0%, rgba(12, 20, 38, 0.98) 100%);
+      border: 1.5px solid rgba(56, 189, 248, 0.4);
+      transition: transform 0.14s ease, border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+      min-height: 56px;
+    }
+
+    .answer-btn:hover:not(:disabled) {
+      border-color: #fbbf24;
+      background: linear-gradient(180deg, rgba(30, 41, 59, 0.98) 0%, rgba(15, 23, 42, 1) 100%);
+      box-shadow: 0 0 18px rgba(251, 191, 36, 0.22);
+    }
+
+    .answer-btn:active:not(:disabled) {
+      transform: scale(0.985);
+    }
+
+    .answer-selected {
+      background: linear-gradient(90deg, #b45309 0%, #f59e0b 50%, #b45309 100%) !important;
+      border-color: #fef08a !important;
+      color: #090d16 !important;
+      box-shadow: 0 0 24px rgba(245, 158, 11, 0.45);
+    }
+
+    .answer-selected .option-letter {
+      color: #090d16 !important;
+    }
+
+    .answer-correct {
+      background: linear-gradient(90deg, #15803d 0%, #22c55e 50%, #15803d 100%) !important;
+      border-color: #bbf7d0 !important;
+      color: #052e16 !important;
+      box-shadow: 0 0 28px rgba(34, 197, 94, 0.55);
+      animation: pulseCorrect 0.55s ease-in-out 2;
+    }
+
+    .answer-correct .option-letter {
+      color: #052e16 !important;
+    }
+
+    .answer-wrong {
+      background: linear-gradient(90deg, #991b1b 0%, #ef4444 50%, #991b1b 100%) !important;
+      border-color: #fecaca !important;
+      color: #ffffff !important;
+      box-shadow: 0 0 24px rgba(239, 68, 68, 0.5);
+    }
+
+    .answer-eliminated {
+      opacity: 0.22 !important;
+      pointer-events: none !important;
+      filter: grayscale(1);
+    }
+
+    /* Stile aiuti: una volta usato diventa rosso e non cliccabile */
+    .lifeline-btn {
+      background: linear-gradient(180deg, rgba(30, 58, 138, 0.7) 0%, rgba(15, 23, 42, 0.95) 100%);
+      border: 1.5px solid rgba(96, 165, 250, 0.55);
+      transition: all 0.2s ease;
+      min-height: 46px;
+    }
+
+    .lifeline-btn:hover:not(:disabled):not(.used-lifeline) {
+      border-color: #fbbf24;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 14px rgba(251, 191, 36, 0.25);
+    }
+
+    .used-lifeline,
+    .lifeline-btn:disabled {
+      background: linear-gradient(180deg, rgba(153, 27, 27, 0.85) 0%, rgba(69, 10, 10, 0.95) 100%) !important;
+      border-color: #ef4444 !important;
+      color: #fecaca !important;
+      cursor: not-allowed !important;
+      pointer-events: none !important;
+      opacity: 0.82 !important;
+      text-decoration: line-through;
+      box-shadow: none !important;
+    }
+
+    @keyframes pulseCorrect {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.015); }
+    }
+
+    /* Scrollbar discreta per scala premi */
+    .custom-scroll::-webkit-scrollbar {
+      width: 5px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.4);
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(56, 189, 248, 0.35);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="pb-24 lg:pb-8">
+  <!-- HEADER PRINCIPALE -->
+  <header class="sticky top-0 z-30 backdrop-blur-md bg-slate-950/85 border-b border-sky-500/20 px-3 sm:px-6 py-3">
+    <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-full bg-gradient-to-br from-amber-300 via-amber-500 to-amber-700 flex items-center justify-center text-slate-950 font-black text-xl shadow-lg border border-amber-200/70">
+          €
+        </div>
+        <div>
+          <h1 class="text-base sm:text-xl font-extrabold tracking-tight text-white leading-tight">
+            IL MILIARDARIO
+          </h1>
+          <div class="flex flex-wrap items-center gap-1.5 mt-0.5">
+            <span id="badge-archive-count" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-400/30">
+              Archivio: 0 quiz
+            </span>
+            <span id="badge-pwa-status" class="hidden sm:inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">
+              Web App • Offline Ready
+            </span>
+          </div>
         </div>
       </div>
 
@@ -25,10 +166,206 @@
         <button id="btn-install-app" type="button" class="hidden px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs sm:text-sm shadow-lg transition active:scale-95">
           📲 Installa App
         </button>
+
         <label for="topic-select" class="sr-only">Filtra per tema</label>
-<!-- ... existing code ... -->
+        <select id="topic-select" class="bg-slate-900 border border-sky-500/35 text-slate-100 text-xs sm:text-sm rounded-xl px-3 py-2 focus:outline-none focus:border-amber-400 max-w-[175px] sm:max-w-none">
+          <option value="ALL">Tutti i temi (Misto)</option>
+          <option value="Sport">Sport</option>
+          <option value="Film e Serie TV">Film e Serie TV</option>
+          <option value="Medicina e Salute">Medicina e Salute</option>
+          <option value="Curiosità e Misteri">Curiosità e Misteri</option>
+          <option value="Cibo e Cucina">Cibo e Cucina</option>
+          <option value="Spazio e Astronomia">Spazio e Astronomia</option>
+          <option value="Architettura e Design">Architettura e Design</option>
+          <option value="Tecnologia e Logica">Tecnologia e Logica</option>
+          <option value="Scienza e Natura">Scienza e Natura</option>
+          <option value="Storia e Geografia">Storia e Geografia</option>
+          <option value="Arte e Letteratura">Arte e Letteratura</option>
+          <option value="Musica">Musica</option>
+          <option value="Tradizioni e Cultura">Tradizioni e Cultura</option>
+        </select>
+
+        <button id="btn-sound" type="button" aria-label="Attiva o disattiva audio" class="p-2.5 rounded-xl bg-slate-900 border border-sky-500/30 text-sky-300 hover:border-amber-400 text-sm">
+          🔊
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- CONTENITORE PRINCIPALE -->
+  <main class="max-w-6xl mx-auto px-3 sm:px-6 pt-4 sm:pt-6">
+    <!-- BARRA STATO RAPIDA MOBILE -->
+    <div class="grid grid-cols-3 gap-2 mb-4 lg:hidden">
+      <div class="millionaire-card rounded-xl p-2.5 text-center">
+        <div class="text-[10px] uppercase tracking-wider text-slate-400">Domanda</div>
+        <div id="mobile-step-display" class="text-sm font-extrabold text-sky-300">1 / 15</div>
+      </div>
+      <div class="millionaire-card rounded-xl p-2.5 text-center">
+        <div class="text-[10px] uppercase tracking-wider text-slate-400">In Palio</div>
+        <div id="mobile-prize-display" class="text-sm font-extrabold text-amber-400">€100</div>
+      </div>
+      <div class="millionaire-card rounded-xl p-2.5 text-center">
+        <div class="text-[10px] uppercase tracking-wider text-slate-400">Garantito</div>
+        <div id="mobile-safe-display" class="text-sm font-extrabold text-emerald-400">€0</div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <!-- COLONNA SINISTRA: AREA QUIZ E AIUTI -->
+      <section class="lg:col-span-8 space-y-4">
+        <!-- BARRA DEI 3 AIUTI CLASSICI -->
+        <div class="millionaire-card rounded-2xl p-3 sm:p-4">
+          <div class="flex items-center justify-between mb-2.5">
+            <span class="text-xs font-bold uppercase tracking-wider text-sky-300">Aiuti a disposizione</span>
+            <span id="lifeline-hint-status" class="text-xs text-slate-400">3 aiuti disponibili</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2 sm:gap-3">
+            <button id="btn-lifeline-5050" type="button" class="lifeline-btn rounded-xl px-2 py-2.5 flex flex-col items-center justify-center text-center">
+              <span class="text-sm sm:text-base font-black text-amber-300">50 : 50</span>
+              <span class="text-[11px] text-slate-300">Elimina 2</span>
+            </button>
+            <button id="btn-lifeline-audience" type="button" class="lifeline-btn rounded-xl px-2 py-2.5 flex flex-col items-center justify-center text-center">
+              <span class="text-sm sm:text-base font-black text-sky-300">👥 Pubblico</span>
+              <span class="text-[11px] text-slate-300">Sondaggio sala</span>
+            </button>
+            <button id="btn-lifeline-phone" type="button" class="lifeline-btn rounded-xl px-2 py-2.5 flex flex-col items-center justify-center text-center">
+              <span class="text-sm sm:text-base font-black text-emerald-300">📞 Casa</span>
+              <span class="text-[11px] text-slate-300">Chiedi all'esperto</span>
+            </button>
+          </div>
+
+          <!-- RIQUADRO RISULTATO AIUTO (PUBBLICO O CASA) -->
+          <div id="lifeline-output" class="hidden mt-3 p-3 rounded-xl bg-slate-900/90 border border-amber-400/40 text-xs sm:text-sm text-slate-100"></div>
+        </div>
+
+        <!-- SCHEDA DOMANDA -->
+        <div class="millionaire-card rounded-2xl p-4 sm:p-6 relative overflow-hidden">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div class="flex items-center gap-2">
+              <span id="question-step-badge" class="px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-bold">
+                Gradino 1 • €100
+              </span>
+              <span id="question-difficulty-badge" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 text-xs font-semibold">
+                Livello 1/15 • Facile
+              </span>
+            </div>
+            <span id="question-category-badge" class="px-2.5 py-1 rounded-lg bg-sky-500/15 border border-sky-400/30 text-sky-300 text-xs font-medium">
+              Tema
+            </span>
+          </div>
+
+          <h2 id="question-text" class="text-lg sm:text-2xl font-bold text-white leading-snug min-h-[3.5rem] flex items-center">
+            Caricamento domanda...
+          </h2>
+
+          <!-- GRIGLIA OPZIONI A, B, C, D -->
+          <div id="options-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-5">
+            <!-- Popolato dinamicamente -->
+          </div>
+
+          <!-- BARRA CONFERMA RISPOSTA / ACCENDIAMOLA -->
+          <div id="confirm-bar" class="hidden mt-4 p-3 rounded-xl bg-amber-500/15 border border-amber-400/40 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div class="text-xs sm:text-sm text-amber-200 text-center sm:text-left">
+              Hai selezionato <strong id="selected-option-label" class="text-white">A</strong>. È la tua risposta definitiva?
+            </div>
+            <div class="flex items-center gap-2 w-full sm:w-auto">
+              <button id="btn-cancel-choice" type="button" class="flex-1 sm:flex-initial px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-semibold">
+                Cambia
+              </button>
+              <button id="btn-confirm-choice" type="button" class="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs sm:text-sm font-black shadow-lg">
+                ✨ L'accendiamo!
+              </button>
+            </div>
+          </div>
+
+          <!-- SPIEGAZIONE CULTURALE POST-RISPOSTA -->
+          <div id="explanation-box" class="hidden mt-4 p-4 rounded-xl bg-slate-900/95 border border-sky-400/40">
+            <div id="result-banner" class="text-sm sm:text-base font-extrabold mb-1"></div>
+            <p id="explanation-text" class="text-xs sm:text-sm text-slate-300 leading-relaxed"></p>
+            <div class="mt-3 flex justify-end">
+              <button id="btn-next-step" type="button" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-sm shadow-lg">
+                Prossima Domanda →
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- AZIONI DESKTOP (SU MOBILE SONO NELLA BARRA FISSA IN BASSO) -->
+        <div class="hidden lg:flex items-center justify-between gap-3">
+          <button id="btn-walk-away-desktop" type="button" class="px-4 py-2.5 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/35 border border-emerald-400/40 text-emerald-300 text-sm font-bold transition">
+            💰 Ritirati con il montepremi
+          </button>
+          <button id="btn-new-game-desktop" type="button" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-sm font-semibold transition">
+            🔄 Nuova Partita
+          </button>
+        </div>
+      </section>
+
+      <!-- COLONNA DESTRA: SCALA MONTEPREMI A 15 GRADINI -->
+      <aside id="ladder-panel" class="hidden lg:block lg:col-span-4 millionaire-card rounded-2xl p-4">
+        <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-800">
+          <span class="text-xs font-extrabold uppercase tracking-wider text-amber-300">Scala Montepremi</span>
+          <span class="text-[11px] text-slate-400">Traguardi: €5.000 • €32.000</span>
+        </div>
+        <ol id="prize-ladder-list" class="space-y-1 custom-scroll max-h-[540px] overflow-y-auto pr-1">
+          <!-- Popolato dinamicamente dal gradino 15 al gradino 1 -->
+        </ol>
+      </aside>
+    </div>
+  </main>
+
+  <!-- BARRA AZIONI FISSA IN BASSO SU SMARTPHONE -->
+  <nav class="fixed bottom-0 inset-x-0 z-30 lg:hidden bg-slate-950/95 backdrop-blur-md border-t border-sky-500/25 px-3 py-2.5">
+    <div class="max-w-lg mx-auto grid grid-cols-3 gap-2">
+      <button id="btn-toggle-ladder-mobile" type="button" class="py-2.5 px-2 rounded-xl bg-slate-900 border border-sky-500/35 text-sky-300 text-xs font-bold flex items-center justify-center gap-1">
+        🏆 Scala
+      </button>
+      <button id="btn-walk-away-mobile" type="button" class="py-2.5 px-2 rounded-xl bg-emerald-600/25 border border-emerald-400/45 text-emerald-300 text-xs font-bold flex items-center justify-center gap-1">
+        💰 Ritirati
+      </button>
+      <button id="btn-new-game-mobile" type="button" class="py-2.5 px-2 rounded-xl bg-slate-800 border border-slate-600 text-slate-200 text-xs font-bold flex items-center justify-center gap-1">
+        🔄 Nuova
+      </button>
+    </div>
+  </nav>
+
+  <!-- MODALE SCALA MONTEPREMI MOBILE -->
+  <div id="mobile-ladder-modal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
+    <div class="millionaire-card w-full max-w-md rounded-2xl p-4 max-h-[82dvh] flex flex-col">
+      <div class="flex items-center justify-between pb-2.5 mb-2.5 border-b border-slate-800">
+        <div>
+          <h3 class="text-sm font-extrabold text-amber-300 uppercase">Scala dei 15 Gradini</h3>
+          <p class="text-[11px] text-slate-400">Difficoltà crescente • Traguardi a €5.000 e €32.000</p>
+        </div>
+        <button id="btn-close-ladder-mobile" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-200 text-xs font-bold">
+          Chiudi ✕
+        </button>
+      </div>
+      <ol id="mobile-prize-ladder-list" class="space-y-1 overflow-y-auto custom-scroll pr-1 flex-1"></ol>
+    </div>
+  </div>
+
+  <!-- MODALE FINE PARTITA / CONFERMA RITIRO -->
+  <div id="endgame-modal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="millionaire-card w-full max-w-md rounded-2xl p-6 text-center space-y-4 border-amber-400/50">
+      <div id="endgame-icon" class="text-5xl">🏆</div>
+      <h3 id="endgame-title" class="text-2xl font-black text-white">Partita Conclusa!</h3>
+      <p id="endgame-subtitle" class="text-sm text-slate-300 leading-relaxed"></p>
+      <div class="p-4 rounded-2xl bg-slate-900/90 border border-amber-400/40">
+        <div class="text-xs uppercase tracking-wider text-slate-400">Vincita Finale</div>
+        <div id="endgame-amount" class="text-3xl font-black text-amber-400 mt-1">€0</div>
+      </div>
+      <div id="endgame-actions" class="flex flex-col sm:flex-row gap-2.5 pt-2">
+        <button id="btn-modal-restart" type="button" class="w-full py-3 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-sm shadow-lg">
+          🎮 Gioca Ancora (Nuove Domande)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
     // =========================================================
-    // 1. CONFIGURAZIONE SCALA MONTEPREMI & WEB APP (PWA)
+    // 1. CONFIGURAZIONE WEB APP (PWA) & INSTALLAZIONE
     // =========================================================
     (function setupProgressiveWebApp() {
       try {
@@ -71,16 +408,11 @@
         const manifestLink = document.getElementById("pwa-manifest-link");
         if (manifestLink) manifestLink.href = URL.createObjectURL(manifestBlob);
 
-        // Registrazione Service Worker per supporto offline (ove supportato dal protocollo)
         if ("serviceWorker" in navigator && (window.location.protocol === "https:" || window.location.hostname === "localhost")) {
           const swCode = `
-            const CACHE_NAME = 'il-miliardario-v1';
-            self.addEventListener('install', (e) => {
-              self.skipWaiting();
-            });
-            self.addEventListener('activate', (e) => {
-              e.waitUntil(self.clients.claim());
-            });
+            const CACHE_NAME = 'il-miliardario-v2';
+            self.addEventListener('install', (e) => self.skipWaiting());
+            self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
             self.addEventListener('fetch', (e) => {
               if (e.request.method !== 'GET') return;
               e.respondWith(
@@ -99,7 +431,6 @@
           navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
         }
 
-        // Gestione prompt installazione Web App su Android/Chrome/Desktop
         let deferredInstallPrompt = null;
         const installBtn = document.getElementById("btn-install-app");
         window.addEventListener("beforeinstallprompt", (e) => {
@@ -118,9 +449,746 @@
           });
         }
       } catch (err) {
-        console.warn("Inizializzazione PWA opzionale:", err);
+        console.warn("PWA opzionale:", err);
       }
     })();
 
+    // =========================================================
+    // 2. SCALA MONTEPREMI (15 GRADINI CON TRAGUARDI GARANTITI)
+    // =========================================================
     const PRIZE_LADDER = [
-<!-- ... existing code ... -->
+      { step: 1, amount: 100, label: "€100", safe: false, tier: "Facile" },
+      { step: 2, amount: 200, label: "€200", safe: false, tier: "Facile" },
+      { step: 3, amount: 300, label: "€300", safe: false, tier: "Facile" },
+      { step: 4, amount: 500, label: "€500", safe: false, tier: "Facile" },
+      { step: 5, amount: 1000, label: "€1.000", safe: false, tier: "Facile" },
+      { step: 6, amount: 2000, label: "€2.000", safe: false, tier: "Intermedio" },
+      { step: 7, amount: 5000, label: "€5.000", safe: true, tier: "Intermedio" },
+      { step: 8, amount: 8000, label: "€8.000", safe: false, tier: "Intermedio" },
+      { step: 9, amount: 16000, label: "€16.000", safe: false, tier: "Intermedio" },
+      { step: 10, amount: 32000, label: "€32.000", safe: true, tier: "Difficile" },
+      { step: 11, amount: 64000, label: "€64.000", safe: false, tier: "Difficile" },
+      { step: 12, amount: 125000, label: "€125.000", safe: false, tier: "Difficile" },
+      { step: 13, amount: 250000, label: "€250.000", safe: false, tier: "Esperto" },
+      { step: 14, amount: 500000, label: "€500.000", safe: false, tier: "Esperto" },
+      { step: 15, amount: 1000000, label: "€1.000.000", safe: true, tier: "Esperto" }
+    ];
+
+    // =========================================================
+    // 3. ARCHIVIO DOMANDE CALIBRATE PER DIFFICOLTÀ CRESCENTE (1..15)
+    // =========================================================
+    const STATIC_QUESTIONS = [
+      // LIVELLO 1 (Facilissimo)
+      { difficulty: 1, category: "Storia e Geografia", q: "Qual è la capitale d'Italia?", options: ["Roma", "Milano", "Napoli", "Firenze"], answer: 0, info: "Roma è la capitale della Repubblica Italiana dal 1871." },
+      { difficulty: 1, category: "Sport", q: "Quanti giocatori per squadra scendono in campo dall'inizio in una partita di calcio?", options: ["11", "9", "10", "12"], answer: 0, info: "Ogni squadra di calcio schiera 11 giocatori, incluso il portiere." },
+      { difficulty: 1, category: "Cibo e Cucina", q: "Qual è l'ingrediente principale del guacamole messicano?", options: ["Avocado", "Zucchina", "Cetriolo", "Piselli"], answer: 0, info: "Il guacamole è una salsa tradizionale a base di polpa di avocado." },
+      { difficulty: 1, category: "Spazio e Astronomia", q: "Qual è la stella al centro del nostro Sistema Solare?", options: ["Il Sole", "Sirio", "La Stella Polare", "Proxima Centauri"], answer: 0, info: "Il Sole è una nana gialla attorno a cui orbitano otto pianeti." },
+
+      // LIVELLO 2 (Facile)
+      { difficulty: 2, category: "Film e Serie TV", q: "Chi è il protagonista della saga cinematografica 'Pirati dei Caraibi' nel ruolo di Jack Sparrow?", options: ["Johnny Depp", "Orlando Bloom", "Brad Pitt", "Leonardo DiCaprio"], answer: 0, info: "Johnny Depp ha interpretato il capitano Jack Sparrow in cinque film della saga." },
+      { difficulty: 2, category: "Medicina e Salute", q: "Quale organo del corpo umano pompa il sangue in tutto l'organismo?", options: ["Il cuore", "Il fegato", "La milza", "Il pancreas"], answer: 0, info: "Il cuore batte in media tra 60 e 100 volte al minuto a riposo." },
+      { difficulty: 2, category: "Scienza e Natura", q: "Qual è l'animale terrestre più veloce al mondo sulle brevi distanze?", options: ["Ghepardo", "Leone", "Antilope", "Cavallo"], answer: 0, info: "Il ghepardo può raggiungere punte superiori ai 100 km/h." },
+      { difficulty: 2, category: "Musica", q: "Quante corde ha normalmente una chitarra classica standard?", options: ["6", "4", "5", "8"], answer: 0, info: "Le sei corde standard sono accordate in Mi, La, Re, Sol, Si, Mi." },
+
+      // LIVELLO 3 (Facile)
+      { difficulty: 3, category: "Curiosità e Misteri", q: "Quale monumento parigino fu costruito per l'Esposizione Universale del 1889?", options: ["La Torre Eiffel", "L'Arco di Trionfo", "Il Louvre", "Notre-Dame"], answer: 0, info: "Progettata dall'ingegnere Gustave Eiffel, è alta circa 330 metri con le antenne." },
+      { difficulty: 3, category: "Sport", q: "In quale sport si assegnano i tornei del Grande Slam come Wimbledon e Roland Garros?", options: ["Tennis", "Golf", "Scherma", "Ciclismo"], answer: 0, info: "I quattro tornei del Grande Slam sono Australian Open, Roland Garros, Wimbledon e US Open." },
+      { difficulty: 3, category: "Tradizioni e Cultura", q: "In quale regione italiana si trova il borgo di Ripacandida, noto per il Santuario di San Donato?", options: ["Basilicata", "Puglia", "Campania", "Calabria"], answer: 0, info: "Ripacandida sorge nell'area del Vulture-Melfese, in provincia di Potenza." },
+      { difficulty: 3, category: "Cibo e Cucina", q: "Quale formaggio italiano viene tradizionalmente grattugiato sulla pasta alla carbonara?", options: ["Pecorino Romano", "Gorgonzola", "Mascarpone", "Fontina"], answer: 0, info: "La ricetta tradizionale romana prevede guanciale, tuorli d'uovo, Pecorino Romano e pepe nero." },
+
+      // LIVELLO 4 (Facile+)
+      { difficulty: 4, category: "Arte e Letteratura", q: "Chi ha dipinto la celebre 'Gioconda' conservata al Museo del Louvre?", options: ["Leonardo da Vinci", "Michelangelo", "Raffaello", "Caravaggio"], answer: 0, info: "Leonardo da Vinci dipinse il ritratto di Lisa Gherardini all'inizio del XVI secolo." },
+      { difficulty: 4, category: "Tecnologia e Logica", q: "Cosa significa l'acronimo 'PDF' usato per i documenti digitali?", options: ["Portable Document Format", "Personal Data File", "Public Digital Folder", "Print Document Form"], answer: 0, info: "Il formato PDF fu sviluppato da Adobe negli anni '90 per mantenere impaginazione fissa su ogni dispositivo." },
+      { difficulty: 4, category: "Film e Serie TV", q: "In quale serie TV ambientata ad Albuquerque un professore di chimica diventa produttore di metanfetamine?", options: ["Breaking Bad", "Narcos", "The Wire", "Ozark"], answer: 0, info: "Walter White è interpretato da Bryan Cranston nella serie creata da Vince Gilligan." },
+      { difficulty: 4, category: "Spazio e Astronomia", q: "Qual è il pianeta del Sistema Solare celebre per i suoi vistosi anelli ghiacciati?", options: ["Saturno", "Marte", "Mercurio", "Venere"], answer: 0, info: "Anche Giove, Urano e Nettuno hanno anelli, ma quelli di Saturno sono i più estesi e luminosi." },
+
+      // LIVELLO 5 (Soglia €1.000)
+      { difficulty: 5, category: "Medicina e Salute", q: "Quale vitamina viene sintetizzata principalmente dalla pelle grazie all'esposizione alla luce solare?", options: ["Vitamina D", "Vitamina C", "Vitamina B12", "Vitamina K"], answer: 0, info: "La vitamina D favorisce l'assorbimento del calcio e la salute delle ossa." },
+      { difficulty: 5, category: "Architettura e Design", q: "Quale celebre anfiteatro romano è noto anche come Anfiteatro Flavio?", options: ["Il Colosseo", "L'Arena di Verona", "Il Teatro di Marcello", "Il Circo Massimo"], answer: 0, info: "Fu iniziato da Vespasiano nel 70-72 d.C. e inaugurato da Tito nell'80 d.C." },
+      { difficulty: 5, category: "Sport", q: "Quale pilota italiano di MotoGP ha vinto 9 titoli mondiali tra tutte le classi?", options: ["Valentino Rossi", "Giacomo Agostini", "Max Biaggi", "Loris Capirossi"], answer: 0, info: "Valentino Rossi ha conquistato 9 titoli mondiali (7 nella classe regina) con il numero 46." },
+      { difficulty: 5, category: "Curiosità e Misteri", q: "Qual è l'unico mammifero capace di volare attivamente?", options: ["Il pipistrello", "Lo scoiattolo volante", "Il pinguino", "L'ornitorinco"], answer: 0, info: "I chirotteri possiedono ali membranose che permettono un vero volo battente." },
+
+      // LIVELLO 6 (Intermedio)
+      { difficulty: 6, category: "Storia e Geografia", q: "Quale stretto separa l'Europa dall'Africa tra Spagna e Marocco?", options: ["Stretto di Gibilterra", "Stretto di Messina", "Stretto dei Dardanelli", "Stretto di Bering"], answer: 0, info: "Nel punto più stretto misura circa 14 chilometri." },
+      { difficulty: 6, category: "Film e Serie TV", q: "Quale regista italiano ha diretto 'La vita è bella', vincitore di 3 premi Oscar?", options: ["Roberto Benigni", "Giuseppe Tornatore", "Paolo Sorrentino", "Federico Fellini"], answer: 0, info: "Il film uscì nel 1997 e vinse gli Oscar nel 1999 per miglior film straniero, miglior attore e colonna sonora." },
+      { difficulty: 6, category: "Scienza e Natura", q: "Qual è il simbolo chimico dell'oro nella tavola periodica?", options: ["Au", "Ag", "Or", "Fe"], answer: 0, info: "Deriva dal termine latino 'aurum', mentre Ag indica l'argento ('argentum')." },
+      { difficulty: 6, category: "Cibo e Cucina", q: "Da quale spezia si ricavano i preziosi stimmi rossi del fiore Crocus sativus?", options: ["Zafferano", "Curcuma", "Paprika", "Cardamomo"], answer: 0, info: "Servono oltre 150.000 fiori raccolti a mano per ottenere un chilogrammo di zafferano essiccato." },
+
+      // LIVELLO 7 (Traguardo Garantito €5.000)
+      { difficulty: 7, category: "Arte e Letteratura", q: "Come viene soprannominato il ciclo di affreschi cinquecenteschi del Santuario di San Donato a Ripacandida?", options: ["La Bibbia di Ripacandida", "La Sistina del Sud", "Il Codice Lucano", "Il Giudizio del Vulture"], answer: 0, info: "Il ciclo narra episodi dell'Antico e del Nuovo Testamento ed è valso al santuario l'appellativo di 'piccola Assisi lucana'." },
+      { difficulty: 7, category: "Medicina e Salute", q: "Quale scienziato scozzese scoprì la penicillina nel 1928?", options: ["Alexander Fleming", "Louis Pasteur", "Robert Koch", "Edward Jenner"], answer: 0, info: "Fleming osservò l'azione antibatterica della muffa Penicillium notatum in una capsula di Petri." },
+      { difficulty: 7, category: "Spazio e Astronomia", q: "Come si chiama la galassia a spirale più vicina alla Via Lattea visibile anche a occhio nudo?", options: ["Galassia di Andromeda", "Galassia del Triangolo", "Galassia Sombrero", "Grande Nube di Magellano"], answer: 0, info: "Andromeda (M31) dista circa 2,5 milioni di anni luce dalla Terra." },
+      { difficulty: 7, category: "Sport", q: "In quale anno la Nazionale italiana di calcio vinse il Mondiale in Spagna con la celebre esultanza di Marco Tardelli?", options: ["1982", "1978", "1990", "2006"], answer: 0, info: "L'Italia batté la Germania Ovest 3-1 nella finale del Santiago Bernabéu l'11 luglio 1982." },
+
+      // LIVELLO 8 (Intermedio+)
+      { difficulty: 8, category: "Architettura e Design", q: "Quale architetto progettò la celebre 'Casa sulla cascata' (Fallingwater) in Pennsylvania?", options: ["Frank Lloyd Wright", "Le Corbusier", "Renzo Piano", "Ludwig Mies van der Rohe"], answer: 0, info: "Costruita tra il 1936 e il 1939, è un capolavoro dell'architettura organica." },
+      { difficulty: 8, category: "Tecnologia e Logica", q: "Chi è considerata la prima programmatrice della storia per aver scritto un algoritmo per la macchina analitica di Babbage?", options: ["Ada Lovelace", "Grace Hopper", "Marie Curie", "Hedy Lamarr"], answer: 0, info: "Nel 1843 pubblicò le note sul calcolo dei numeri di Bernoulli." },
+      { difficulty: 8, category: "Musica", q: "Quale compositore italiano scrisse 'Le quattro stagioni' nel XVIII secolo?", options: ["Antonio Vivaldi", "Giuseppe Verdi", "Gioachino Rossini", "Niccolò Paganini"], answer: 0, info: "I quattro concerti per violino furono pubblicati ad Amsterdam nel 1725." },
+      { difficulty: 8, category: "Curiosità e Misteri", q: "Quale lingua parlata in Europa non appartiene alla famiglia indoeuropea ed è considerata un isolato linguistico?", options: ["Il basco", "Il catalano", "Il portoghese", "Il gallese"], answer: 0, info: "L'euskara (basco) è parlato nei Paesi Baschi tra Spagna e Francia e precede l'arrivo delle lingue indoeuropee." },
+
+      // LIVELLO 9 (Intermedio Alto)
+      { difficulty: 9, category: "Film e Serie TV", q: "In quale film di Christopher Nolan i protagonisti entrano nei sogni altrui attraverso livelli condivisi?", options: ["Inception", "Interstellar", "Tenet", "Memento"], answer: 0, info: "Uscito nel 2010 con Leonardo DiCaprio, vinse quattro premi Oscar tecnici." },
+      { difficulty: 9, category: "Scienza e Natura", q: "Quale fenomeno fisico spiega perché il cielo appare azzurro durante il giorno?", options: ["Diffusione di Rayleigh", "Effetto Doppler", "Riflessione totale", "Effetto fotoelettrico"], answer: 0, info: "Le molecole dell'atmosfera diffondono maggiormente le lunghezze d'onda più corte della luce solare (blu/violetto)." },
+      { difficulty: 9, category: "Storia e Geografia", q: "Quale antico popolo costruì la città di Petra scavata nella roccia nell'attuale Giordania?", options: ["I Nabatei", "I Fenici", "Gli Ittiti", "I Assiri"], answer: 0, info: "I Nabatei svilupparono Petra come snodo carovaniero tra il IV secolo a.C. e il I secolo d.C." },
+      { difficulty: 9, category: "Medicina e Salute", q: "Quale parte dell'occhio umano regola la quantità di luce che entra attraverso la pupilla?", options: ["L'iride", "La retina", "Il cristallino", "La cornea"], answer: 0, info: "L'iride è il diaframma muscolare pigmentato che determina anche il colore degli occhi." },
+
+      // LIVELLO 10 (Traguardo Garantito €32.000)
+      { difficulty: 10, category: "Tradizioni e Cultura", q: "Come si chiama il tipico pane intrecciato tradizionale di Ripacandida legato alle festività locali?", options: ["Ruciulatieggh (Ruzzulatiello)", "Pane di Altamura", "Schiacciata", "Piadina"], answer: 0, info: "Il ruciulatieggh è uno dei prodotti da forno tradizionali tramandati nella cultura gastronomica ripacandidese." },
+      { difficulty: 10, category: "Spazio e Astronomia", q: "Quale sonda spaziale della NASA, lanciata nel 1977, è oggi l'oggetto costruito dall'uomo più lontano dalla Terra?", options: ["Voyager 1", "New Horizons", "Pioneer 10", "Cassini"], answer: 0, info: "Voyager 1 ha superato l'eliopausa nel 2012 entrando nello spazio interstellare." },
+      { difficulty: 10, category: "Sport", q: "Chi è l'unico atleta ad aver vinto medaglie d'oro olimpiche sia nei 100 metri piani che nel salto in lungo in quattro edizioni consecutive?", options: ["Carl Lewis", "Jesse Owens", "Usain Bolt", "Bob Beamon"], answer: 0, info: "Carl Lewis vinse l'oro nel salto in lungo a Los Angeles 1984, Seul 1988, Barcellona 1992 e Atlanta 1996." },
+      { difficulty: 10, category: "Arte e Letteratura", q: "Chi è l'autore del romanzo 'Il nome della rosa', ambientato in un'abbazia benedettina nel 1327?", options: ["Umberto Eco", "Italo Calvino", "Primo Levi", "Leonardo Sciascia"], answer: 0, info: "Pubblicato nel 1980, ha per protagonista il francescano Guglielmo da Baskerville." },
+
+      // LIVELLO 11 (Difficile)
+      { difficulty: 11, category: "Architettura e Design", q: "Chi progettò la cupola autoportante in muratura di Santa Maria del Fiore a Firenze senza centine tradizionali?", options: ["Filippo Brunelleschi", "Leon Battista Alberti", "Donato Bramante", "Giorgio Vasari"], answer: 0, info: "Brunelleschi utilizzò una doppia calotta con muratura a spina di pesce completata nel 1436." },
+      { difficulty: 11, category: "Medicina e Salute", q: "Quale neurotrasmettitore è maggiormente associato ai circuiti cerebrali della ricompensa e del controllo motorio?", options: ["Dopamina", "Istamina", "Melatonina", "Ossitocina"], answer: 0, info: "La carenza di dopamina nella substantia nigra è correlata al morbo di Parkinson." },
+      { difficulty: 11, category: "Film e Serie TV", q: "Quale regista giapponese diresse 'I sette samurai' nel 1954?", options: ["Akira Kurosawa", "Hayao Miyazaki", "Yasujirō Ozu", "Takeshi Kitano"], answer: 0, info: "Il film ispirò successivamente anche il celebre western americano 'I magnifici sette'." },
+      { difficulty: 11, category: "Cibo e Cucina", q: "Quale composto chimico è responsabile della sensazione di piccantezza nel peperoncino?", options: ["Capsaicina", "Piperina", "Caffeina", "Teobromina"], answer: 0, info: "La capsaicina stimola i recettori del calore (TRPV1) presenti sulle mucose." },
+
+      // LIVELLO 12 (Difficile+)
+      { difficulty: 12, category: "Tecnologia e Logica", q: "Quale algoritmo di crittografia asimmetrica prende il nome dalle iniziali dei suoi inventori Rivest, Shamir e Adleman?", options: ["RSA", "AES", "SHA-256", "MD5"], answer: 0, info: "Presentato nel 1977, RSA basa la sua sicurezza sulla difficoltà di fattorizzare numeri interi molto grandi." },
+      { difficulty: 12, category: "Curiosità e Misteri", q: "Come si chiama il celebre manoscritto illustrato del XV secolo scritto in un alfabeto tuttora indecifrato?", options: ["Manoscritto Voynich", "Codice Leicester", "Papiro di Ebers", "Libro di Kells"], answer: 0, info: "Conservato alla Beinecke Library di Yale, è datato al radiocarbonio tra il 1404 e il 1438." },
+      { difficulty: 12, category: "Scienza e Natura", q: "Qual è il punto più profondo conosciuto degli oceani terrestri, situato nella Fossa delle Marianne?", options: ["Abisso Challenger", "Fossa di Giava", "Abisso Milwaukee", "Fossa delle Tonga"], answer: 0, info: "L'Abisso Challenger raggiunge una profondità di quasi 11.000 metri sotto il livello del mare." },
+      { difficulty: 12, category: "Musica", q: "Quale opera di Giuseppe Verdi fu commissionata in occasione dell'apertura del canale di Suez e debuttò al Cairo nel 1871?", options: ["Aida", "Nabucco", "La traviata", "Otello"], answer: 0, info: "Aida andò in scena al Teatro Khediviale dell'Opera del Cairo il 24 dicembre 1871." },
+
+      // LIVELLO 13 (Esperto)
+      { difficulty: 13, category: "Storia e Geografia", q: "Quale trattato del 1648 pose fine alla Guerra dei Trent'anni in Europa?", options: ["Pace di Westfalia", "Trattato di Utrecht", "Pace di Augusta", "Congresso di Vienna"], answer: 0, info: "La Pace di Westfalia inaugurò il moderno concetto di sovranità statale europea." },
+      { difficulty: 13, category: "Spazio e Astronomia", q: "Come si chiama il confine attorno a un buco nero oltre il quale nemmeno la luce può sfuggire?", options: ["Orizzonte degli eventi", "Sfera di Dyson", "Limite di Roche", "Nube di Oort"], answer: 0, info: "Il raggio dell'orizzonte degli eventi per un buco nero non rotante è detto raggio di Schwarzschild." },
+      { difficulty: 13, category: "Sport", q: "Quale tennista svedese vinse cinque titoli consecutivi a Wimbledon tra il 1976 e il 1980?", options: ["Björn Borg", "Stefan Edberg", "Mats Wilander", "Boris Becker"], answer: 0, info: "La finale del 1980 contro John McEnroe è considerata una delle partite più leggendarie della storia del tennis." },
+      { difficulty: 13, category: "Arte e Letteratura", q: "Chi scolpì l'estasi di Santa Teresa d'Avila nella Cappella Cornaro a Roma?", options: ["Gian Lorenzo Bernini", "Antonio Canova", "Donatello", "Benvenuto Cellini"], answer: 0, info: "Realizzata tra il 1647 e il 1652 nella chiesa di Santa Maria della Vittoria, è un capolavoro del Barocco." },
+
+      // LIVELLO 14 (Esperto+)
+      { difficulty: 14, category: "Medicina e Salute", q: "Quale proteina presente nei globuli rossi lega l'ossigeno nei polmoni per trasportarlo ai tessuti?", options: ["Emoglobina", "Insulina", "Cheratina", "Fibrinogeno"], answer: 0, info: "Ogni molecola di emoglobina contiene quattro gruppi eme con atomi di ferro in grado di legare ossigeno." },
+      { difficulty: 14, category: "Architettura e Design", q: "Quale scuola tedesca d'arte, design e architettura fu fondata da Walter Gropius a Weimar nel 1919?", options: ["Bauhaus", "De Stijl", "Art Nouveau", "Costruttivismo"], answer: 0, info: "Il Bauhaus rivoluzionò il design industriale e l'architettura moderna unendo arte e tecnica." },
+      { difficulty: 14, category: "Film e Serie TV", q: "Quale pellicola muta tedesca del 1927, diretta da Fritz Lang, è considerata il capostipite del cinema di fantascienza distopico?", options: ["Metropolis", "Nosferatu", "Il gabinetto del dottor Caligari", "M - Il mostro di Düsseldorf"], answer: 0, info: "Metropolis fu il primo film inserito nel registro Memoria del Mondo dell'UNESCO." },
+      { difficulty: 14, category: "Tradizioni e Cultura", q: "Quale storico convento francescano di Ripacandida ospita oggi un giardino storico con alberi monumentali tra cui un pino d'Aleppo secolare?", options: ["Convento di San Francesco", "Badia di Monticchio", "Certosa di Padula", "Abbazia di Venosa"], answer: 0, info: "Il Giardino Storico San Francesco rappresenta un importante polmone verde e luogo di memoria storica a Ripacandida." },
+
+      // LIVELLO 15 (Domanda Finale da €1.000.000)
+      { difficulty: 15, category: "Scienza e Natura", q: "Quale costante fisica fondamentale collega l'energia di un fotone alla sua frequenza nella meccanica quantistica?", options: ["Costante di Planck", "Costante di Avogadro", "Costante di Boltzmann", "Costante di Hubble"], answer: 0, info: "Introdotta da Max Planck nel 1900 (E = h·ν), segna la nascita della fisica quantistica." },
+      { difficulty: 15, category: "Storia e Geografia", q: "Quale imperatore romano emanò nel 212 d.C. la Constitutio Antoniniana concedendo la cittadinanza a quasi tutti gli abitanti liberi dell'Impero?", options: ["Caracalla", "Settimio Severo", "Diocleziano", "Traiano"], answer: 0, info: "L'editto di Caracalla estese la cittadinanza romana per ragioni fiscali, giuridiche e di integrazione." },
+      { difficulty: 15, category: "Curiosità e Misteri", q: "Quale antico meccanismo greco rinvenuto nel 1901 al largo di un'isola egea calcolava eclissi e posizioni astronomiche?", options: ["Macchina di Anticitera", "Astrolabio di Ipazia", "Sfera di Archimede", "Orologio di Ctesibio"], answer: 0, info: "Datato intorno al II secolo a.C., è considerato il più antico calcolatore meccanico a ingranaggi conosciuto." },
+      { difficulty: 15, category: "Musica", q: "Quante sinfonie completate compose Ludwig van Beethoven nel corso della sua vita?", options: ["9", "7", "12", "10"], answer: 0, info: "La Nona Sinfonia in re minore op. 125 (1824) include il celebre 'Inno alla gioia' su testo di Schiller." }
+    ];
+
+    // =========================================================
+    // 4. GENERATORE PROCEDURALE DI DOMANDE EXTRA (PER VARIETÀ INFINITA)
+    // =========================================================
+    function generateProceduralQuestions() {
+      const generated = [];
+
+      // Calcolo progressivo (Livelli 1 -> 15)
+      const mathTemplates = [
+        { diff: 1, q: "Quanto fa 15 + 27?", correct: "42", wrong: ["32", "52", "44"], info: "15 + 27 = 42." },
+        { diff: 2, q: "Qual è il risultato di 8 × 7?", correct: "56", wrong: ["54", "63", "48"], info: "8 moltiplicato per 7 dà 56." },
+        { diff: 4, q: "Quanti minuti ci sono in 3 ore e mezza?", correct: "210", wrong: ["180", "240", "195"], info: "3 × 60 + 30 = 210 minuti." },
+        { diff: 6, q: "Qual è il 25% di 360?", correct: "90", wrong: ["72", "120", "85"], info: "Il 25% corrisponde a un quarto: 360 / 4 = 90." },
+        { diff: 9, q: "Qual è il numero primo immediatamente successivo a 31?", correct: "37", wrong: ["33", "35", "39"], info: "33 e 39 sono divisibili per 3, 35 per 5: il primo successivo è 37." },
+        { diff: 12, q: "Quanto vale 2 elevato alla decima potenza (2¹⁰)?", correct: "1024", wrong: ["512", "2048", "1000"], info: "2¹⁰ = 1024, base dei prefissi binari informatici (1 KiB)." },
+        { diff: 15, q: "Qual è il settimo numero della successione di Fibonacci partendo da 1, 1, 2, 3, 5...?", correct: "13", wrong: ["8", "21", "11"], info: "La sequenza è 1, 1, 2, 3, 5, 8, 13." }
+      ];
+
+      mathTemplates.forEach((m) => {
+        generated.push({
+          difficulty: m.diff,
+          category: "Tecnologia e Logica",
+          q: m.q,
+          options: [m.correct, ...m.wrong],
+          answer: 0,
+          info: m.info
+        });
+      });
+
+      // Capitali e geografia extra calibrata
+      const geoExtras = [
+        { diff: 2, country: "Francia", capital: "Parigi", wrong: ["Lione", "Marsiglia", "Nizza"] },
+        { diff: 3, country: "Spagna", capital: "Madrid", wrong: ["Barcellona", "Siviglia", "Valencia"] },
+        { diff: 5, country: "Portogallo", capital: "Lisbona", wrong: ["Porto", "Coimbra", "Faro"] },
+        { diff: 8, country: "Canada", capital: "Ottawa", wrong: ["Toronto", "Vancouver", "Montréal"] },
+        { diff: 11, country: "Australia", capital: "Canberra", wrong: ["Sydney", "Melbourne", "Perth"] },
+        { diff: 13, country: "Kazakistan", capital: "Astana", wrong: ["Almaty", "Tashkent", "Bishkek"] }
+      ];
+
+      geoExtras.forEach((g) => {
+        generated.push({
+          difficulty: g.diff,
+          category: "Storia e Geografia",
+          q: `Qual è la capitale ufficiale di questo Stato: ${g.country}?`,
+          options: [g.capital, ...g.wrong],
+          answer: 0,
+          info: `${g.capital} è la capitale amministrativa e politica di ${g.country}.`
+        });
+      });
+
+      return generated;
+    }
+
+    // =========================================================
+    // 5. STATO DEL GIOCO & EFFETTI SONORI (WEB AUDIO API)
+    // =========================================================
+    const ALL_QUESTIONS_POOL = [...STATIC_QUESTIONS, ...generateProceduralQuestions()];
+
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    function playTone(freq, duration = 0.16, type = "sine", gainVal = 0.08) {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(gainVal, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    function playSoundEffect(kind) {
+      if (kind === "select") playTone(520, 0.12, "triangle", 0.07);
+      if (kind === "correct") {
+        playTone(523.25, 0.14, "sine", 0.09);
+        setTimeout(() => playTone(659.25, 0.14, "sine", 0.09), 110);
+        setTimeout(() => playTone(783.99, 0.28, "sine", 0.1), 220);
+      }
+      if (kind === "wrong") {
+        playTone(220, 0.25, "sawtooth", 0.08);
+        setTimeout(() => playTone(165, 0.4, "sawtooth", 0.08), 180);
+      }
+      if (kind === "lifeline") {
+        playTone(660, 0.1, "sine", 0.07);
+        setTimeout(() => playTone(880, 0.18, "sine", 0.07), 90);
+      }
+    }
+
+    const gameState = {
+      currentStepIndex: 0, // 0..14 (corrisponde a gradini 1..15)
+      selectedTopic: "ALL",
+      sessionQuestions: [],
+      currentQuestion: null,
+      shuffledOptions: [],
+      correctShuffledIndex: 0,
+      selectedOptionIndex: null,
+      locked: false,
+      eliminatedIndices: [],
+      lifelines: {
+        fiftyFifty: false,
+        audience: false,
+        phone: false
+      }
+    };
+
+    // =========================================================
+    // 6. COSTRUZIONE SEQUENZA IN ORDINE CRESCENTE DI DIFFICOLTÀ
+    // =========================================================
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function buildOrderedGameDeck(topic) {
+      const usedTexts = new Set();
+      const deck = [];
+
+      for (let step = 1; step <= 15; step++) {
+        // Cerca prima domande dello stesso esatto livello e tema
+        let candidates = ALL_QUESTIONS_POOL.filter(
+          (item) =>
+            !usedTexts.has(item.q) &&
+            item.difficulty === step &&
+            (topic === "ALL" || item.category === topic)
+        );
+
+        // Se per un tema specifico mancano domande a quel preciso gradino, allarga gradualmente la finestra di difficoltà
+        if (candidates.length === 0 && topic !== "ALL") {
+          candidates = ALL_QUESTIONS_POOL.filter(
+            (item) =>
+              !usedTexts.has(item.q) &&
+              item.category === topic &&
+              Math.abs(item.difficulty - step) <= 3
+          );
+        }
+
+        // Fallback su qualsiasi domanda del livello esatto (o vicino) non ancora usata
+        if (candidates.length === 0) {
+          candidates = ALL_QUESTIONS_POOL.filter(
+            (item) => !usedTexts.has(item.q) && Math.abs(item.difficulty - step) <= 1
+          );
+        }
+
+        if (candidates.length === 0) {
+          candidates = ALL_QUESTIONS_POOL.filter((item) => !usedTexts.has(item.q));
+        }
+
+        const chosen = shuffleArray(candidates)[0];
+        usedTexts.add(chosen.q);
+        deck.push(chosen);
+      }
+
+      // Garanzia finale: ordina in modo strettamente non decrescente per difficoltà (dalla più facile alla più difficile)
+      deck.sort((a, b) => a.difficulty - b.difficulty);
+      return deck;
+    }
+
+    // =========================================================
+    // 7. RENDERING UI E LOGICA PARTITA
+    // =========================================================
+    function getGuaranteedPrize(stepIndex) {
+      // stepIndex = numero domande già superate
+      if (stepIndex >= 10) return PRIZE_LADDER[9]; // €32.000
+      if (stepIndex >= 7) return PRIZE_LADDER[6];  // €5.000
+      return { amount: 0, label: "€0" };
+    }
+
+    function renderLadder() {
+      const desktopList = document.getElementById("prize-ladder-list");
+      const mobileList = document.getElementById("mobile-prize-ladder-list");
+      const reversed = [...PRIZE_LADDER].reverse();
+
+      const buildHtml = () =>
+        reversed
+          .map((item) => {
+            const idx = item.step - 1;
+            const isCurrent = idx === gameState.currentStepIndex;
+            const isPassed = idx < gameState.currentStepIndex;
+
+            let rowClass = "text-slate-300 bg-slate-900/40 border-transparent";
+            if (isCurrent) {
+              rowClass = "bg-amber-500 text-slate-950 font-black border-amber-200 shadow-md";
+            } else if (isPassed) {
+              rowClass = "bg-emerald-500/15 text-emerald-300 border-emerald-500/25";
+            } else if (item.safe) {
+              rowClass = "bg-sky-500/15 text-amber-300 font-bold border-sky-400/30";
+            }
+
+            return `
+              <li class="flex items-center justify-between px-3 py-1.5 rounded-xl border text-xs sm:text-sm ${rowClass}">
+                <div class="flex items-center gap-2">
+                  <span class="w-5 text-right font-mono opacity-80">${item.step}</span>
+                  <span>${item.safe ? "★ " : ""}${item.label}</span>
+                </div>
+                <span class="text-[10px] uppercase tracking-wider opacity-80">${item.tier}</span>
+              </li>
+            `;
+          })
+          .join("");
+
+      const html = buildHtml();
+      if (desktopList) desktopList.innerHTML = html;
+      if (mobileList) mobileList.innerHTML = html;
+    }
+
+    function updateHud() {
+      const archiveBadge = document.getElementById("badge-archive-count");
+      if (archiveBadge) {
+        archiveBadge.textContent = `Archivio: ${ALL_QUESTIONS_POOL.length} quiz`;
+      }
+
+      const currentLadder = PRIZE_LADDER[gameState.currentStepIndex];
+      const safePrize = getGuaranteedPrize(gameState.currentStepIndex);
+
+      const mStep = document.getElementById("mobile-step-display");
+      const mPrize = document.getElementById("mobile-prize-display");
+      const mSafe = document.getElementById("mobile-safe-display");
+      if (mStep) mStep.textContent = `${currentLadder.step} / 15`;
+      if (mPrize) mPrize.textContent = currentLadder.label;
+      if (mSafe) mSafe.textContent = safePrize.label;
+
+      // Sincronizzazione stato visivo dei 3 aiuti (rosso e non cliccabile una volta usati)
+      const btn5050 = document.getElementById("btn-lifeline-5050");
+      const btnAud = document.getElementById("btn-lifeline-audience");
+      const btnPhone = document.getElementById("btn-lifeline-phone");
+
+      if (btn5050) {
+        btn5050.disabled = gameState.lifelines.fiftyFifty;
+        btn5050.classList.toggle("used-lifeline", gameState.lifelines.fiftyFifty);
+      }
+      if (btnAud) {
+        btnAud.disabled = gameState.lifelines.audience;
+        btnAud.classList.toggle("used-lifeline", gameState.lifelines.audience);
+      }
+      if (btnPhone) {
+        btnPhone.disabled = gameState.lifelines.phone;
+        btnPhone.classList.toggle("used-lifeline", gameState.lifelines.phone);
+      }
+
+      const remainingCount =
+        (gameState.lifelines.fiftyFifty ? 0 : 1) +
+        (gameState.lifelines.audience ? 0 : 1) +
+        (gameState.lifelines.phone ? 0 : 1);
+      const hintStatus = document.getElementById("lifeline-hint-status");
+      if (hintStatus) {
+        hintStatus.textContent =
+          remainingCount === 1 ? "1 aiuto rimasto" : `${remainingCount} aiuti disponibili`;
+      }
+
+      renderLadder();
+    }
+
+    function loadCurrentStepQuestion() {
+      const qObj = gameState.sessionQuestions[gameState.currentStepIndex];
+      const ladder = PRIZE_LADDER[gameState.currentStepIndex];
+
+      gameState.currentQuestion = qObj;
+      gameState.selectedOptionIndex = null;
+      gameState.locked = false;
+      gameState.eliminatedIndices = [];
+
+      // Mescola opzioni mantenendo traccia della risposta corretta
+      const indexed = qObj.options.map((text, idx) => ({
+        text,
+        isCorrect: idx === qObj.answer
+      }));
+      const shuffled = shuffleArray(indexed);
+      gameState.shuffledOptions = shuffled.map((x) => x.text);
+      gameState.correctShuffledIndex = shuffled.findIndex((x) => x.isCorrect);
+
+      // Aggiorna badge domanda
+      document.getElementById("question-step-badge").textContent = `Gradino ${ladder.step} • ${ladder.label}`;
+      document.getElementById("question-difficulty-badge").textContent = `Difficoltà ${qObj.difficulty}/15 • ${ladder.tier}`;
+      document.getElementById("question-category-badge").textContent = qObj.category;
+      document.getElementById("question-text").textContent = qObj.q;
+
+      // Nascondi riquadri temporanei
+      document.getElementById("confirm-bar").classList.add("hidden");
+      document.getElementById("explanation-box").classList.add("hidden");
+      const lifelineOut = document.getElementById("lifeline-output");
+      lifelineOut.classList.add("hidden");
+      lifelineOut.innerHTML = "";
+
+      // Render opzioni A, B, C, D
+      const letters = ["A", "B", "C", "D"];
+      const grid = document.getElementById("options-grid");
+      grid.innerHTML = gameState.shuffledOptions
+        .map(
+          (optText, idx) => `
+          <button
+            type="button"
+            data-opt-idx="${idx}"
+            class="answer-btn rounded-2xl px-4 py-3.5 text-left flex items-center gap-3 w-full"
+          >
+            <span class="option-letter font-black text-amber-400 text-base sm:text-lg shrink-0">${letters[idx]}:</span>
+            <span class="text-sm sm:text-base font-semibold text-slate-100 leading-snug">${optText}</span>
+          </button>
+        `
+        )
+        .join("");
+
+      grid.querySelectorAll("button").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const idx = Number(btn.getAttribute("data-opt-idx"));
+          handleOptionSelect(idx);
+        });
+      });
+
+      updateHud();
+    }
+
+    function handleOptionSelect(idx) {
+      if (gameState.locked || gameState.eliminatedIndices.includes(idx)) return;
+      playSoundEffect("select");
+      gameState.selectedOptionIndex = idx;
+
+      const letters = ["A", "B", "C", "D"];
+      document.getElementById("selected-option-label").textContent =
+        `${letters[idx]} (${gameState.shuffledOptions[idx]})`;
+      document.getElementById("confirm-bar").classList.remove("hidden");
+
+      const buttons = document.querySelectorAll("#options-grid button");
+      buttons.forEach((btn, i) => {
+        btn.classList.toggle("answer-selected", i === idx);
+      });
+    }
+
+    function confirmAnswer() {
+      if (gameState.locked || gameState.selectedOptionIndex === null) return;
+      gameState.locked = true;
+      document.getElementById("confirm-bar").classList.add("hidden");
+
+      const chosen = gameState.selectedOptionIndex;
+      const correct = gameState.correctShuffledIndex;
+      const isWin = chosen === correct;
+
+      const buttons = document.querySelectorAll("#options-grid button");
+      buttons.forEach((btn, i) => {
+        btn.disabled = true;
+        btn.classList.remove("answer-selected");
+        if (i === correct) btn.classList.add("answer-correct");
+        if (i === chosen && !isWin) btn.classList.add("answer-wrong");
+      });
+
+      const expBox = document.getElementById("explanation-box");
+      const resBanner = document.getElementById("result-banner");
+      const expText = document.getElementById("explanation-text");
+      const nextBtn = document.getElementById("btn-next-step");
+
+      expText.textContent = gameState.currentQuestion.info;
+      expBox.classList.remove("hidden");
+
+      if (isWin) {
+        playSoundEffect("correct");
+        const wonLadder = PRIZE_LADDER[gameState.currentStepIndex];
+        if (gameState.currentStepIndex === 14) {
+          resBanner.className = "text-sm sm:text-base font-extrabold mb-1 text-amber-300";
+          resBanner.textContent = "🎉 INCREDIBILE! HAI VINTO €1.000.000!";
+          nextBtn.textContent = "Vedi Trionfo Finale 🏆";
+          nextBtn.onclick = () =>
+            showEndgameModal(
+              "👑",
+              "SEI UN MILIARDARIO!",
+              "Hai scalato tutti i 15 gradini in difficoltà crescente fino alla vetta!",
+              "€1.000.000"
+            );
+        } else {
+          resBanner.className = "text-sm sm:text-base font-extrabold mb-1 text-emerald-400";
+          resBanner.textContent = `✅ Risposta Esatta! Hai conquistato ${wonLadder.label}`;
+          nextBtn.textContent = "Prossima Domanda →";
+          nextBtn.onclick = () => {
+            gameState.currentStepIndex += 1;
+            loadCurrentStepQuestion();
+          };
+        }
+      } else {
+        playSoundEffect("wrong");
+        const guaranteed = getGuaranteedPrize(gameState.currentStepIndex);
+        resBanner.className = "text-sm sm:text-base font-extrabold mb-1 text-rose-400";
+        resBanner.textContent = "❌ Risposta Sbagliata!";
+        nextBtn.textContent = "Vedi Riepilogo Partita";
+        nextBtn.onclick = () =>
+          showEndgameModal(
+            "🎯",
+            "Peccato, risposta errata!",
+            `La risposta corretta era: "${gameState.shuffledOptions[correct]}". Torni a casa con il traguardo garantito.`,
+            guaranteed.label
+          );
+      }
+    }
+
+    // =========================================================
+    // 8. LOGICA DEI 3 AIUTI (50:50, PUBBLICO, CASA)
+    // =========================================================
+    function useFiftyFifty() {
+      if (gameState.locked || gameState.lifelines.fiftyFifty) return;
+      playSoundEffect("lifeline");
+      gameState.lifelines.fiftyFifty = true;
+
+      const wrongIndices = [0, 1, 2, 3].filter((i) => i !== gameState.correctShuffledIndex);
+      const toEliminate = shuffleArray(wrongIndices).slice(0, 2);
+      gameState.eliminatedIndices = toEliminate;
+
+      // Se l'utente aveva selezionato una delle due risposte eliminate, annulla la selezione
+      if (toEliminate.includes(gameState.selectedOptionIndex)) {
+        gameState.selectedOptionIndex = null;
+        document.getElementById("confirm-bar").classList.add("hidden");
+      }
+
+      const buttons = document.querySelectorAll("#options-grid button");
+      toEliminate.forEach((idx) => {
+        if (buttons[idx]) {
+          buttons[idx].classList.remove("answer-selected");
+          buttons[idx].classList.add("answer-eliminated");
+          buttons[idx].disabled = true;
+        }
+      });
+
+      const out = document.getElementById("lifeline-output");
+      out.innerHTML = `<strong class="text-amber-300">50:50 attivato:</strong> Due risposte errate sono state rimosse dal tabellone.`;
+      out.classList.remove("hidden");
+      updateHud();
+    }
+
+    function useAudienceHelp() {
+      if (gameState.locked || gameState.lifelines.audience) return;
+      playSoundEffect("lifeline");
+      gameState.lifelines.audience = true;
+
+      const letters = ["A", "B", "C", "D"];
+      const activeIndices = [0, 1, 2, 3].filter((i) => !gameState.eliminatedIndices.includes(i));
+      const difficulty = gameState.currentQuestion.difficulty;
+
+      // Più la domanda è difficile, più il pubblico può essere diviso (ma tende comunque ad aiutare)
+      const correctWeight = Math.max(42, 82 - difficulty * 2.3);
+      const weights = {};
+      let total = 0;
+
+      activeIndices.forEach((idx) => {
+        const w = idx === gameState.correctShuffledIndex ? correctWeight : Math.random() * 24 + 6;
+        weights[idx] = w;
+        total += w;
+      });
+
+      const percentages = [0, 0, 0, 0];
+      let sumPct = 0;
+      activeIndices.forEach((idx, pos) => {
+        if (pos === activeIndices.length - 1) {
+          percentages[idx] = Math.max(0, 100 - sumPct);
+        } else {
+          const pct = Math.round((weights[idx] / total) * 100);
+          percentages[idx] = pct;
+          sumPct += pct;
+        }
+      });
+
+      const barsHtml = [0, 1, 2, 3]
+        .map((idx) => {
+          const eliminated = gameState.eliminatedIndices.includes(idx);
+          return `
+            <div class="${eliminated ? "opacity-30" : ""}">
+              <div class="flex justify-between text-xs mb-0.5">
+                <span class="font-bold text-sky-300">${letters[idx]}</span>
+                <span class="font-semibold text-white">${percentages[idx]}%</span>
+              </div>
+              <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+                <div class="h-full bg-gradient-to-r from-sky-400 to-amber-400" style="width:${percentages[idx]}%"></div>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+
+      const out = document.getElementById("lifeline-output");
+      out.innerHTML = `
+        <div class="font-bold text-sky-300 mb-2">👥 Risultati del sondaggio del pubblico in studio:</div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">${barsHtml}</div>
+      `;
+      out.classList.remove("hidden");
+      updateHud();
+    }
+
+    function usePhoneFriend() {
+      if (gameState.locked || gameState.lifelines.phone) return;
+      playSoundEffect("lifeline");
+      gameState.lifelines.phone = true;
+
+      const letters = ["A", "B", "C", "D"];
+      const correctIdx = gameState.correctShuffledIndex;
+      const difficulty = gameState.currentQuestion.difficulty;
+
+      let suggestedIdx = correctIdx;
+      let confidenceText = "ne sono praticamente certo al 95%!";
+
+      if (difficulty >= 11 && Math.random() < 0.22) {
+        const alternatives = [0, 1, 2, 3].filter(
+          (i) => i !== correctIdx && !gameState.eliminatedIndices.includes(i)
+        );
+        if (alternatives.length > 0) suggestedIdx = alternatives[0];
+        confidenceText = "è davvero tosta, ma a memoria direi questa...";
+      } else if (difficulty >= 7) {
+        confidenceText = "ci ho ragionato su e secondo me è senz'altro questa.";
+      }
+
+      const out = document.getElementById("lifeline-output");
+      out.innerHTML = `
+        <div class="flex items-start gap-2.5">
+          <span class="text-xl">📞</span>
+          <div>
+            <div class="font-bold text-emerald-300">Chiamata a casa (Esperto di ${gameState.currentQuestion.category}):</div>
+            <p class="text-slate-200 mt-0.5 italic">
+              "Ciao! Su questa domanda ti consiglio la <strong class="text-amber-300">${letters[suggestedIdx]} (${gameState.shuffledOptions[suggestedIdx]})</strong>: ${confidenceText}"
+            </p>
+          </div>
+        </div>
+      `;
+      out.classList.remove("hidden");
+      updateHud();
+    }
+
+    // =========================================================
+    // 9. MODALI FINE PARTITA, RITIRO E NUOVA PARTITA
+    // =========================================================
+    function showEndgameModal(icon, title, subtitle, amountLabel) {
+      document.getElementById("endgame-icon").textContent = icon;
+      document.getElementById("endgame-title").textContent = title;
+      document.getElementById("endgame-subtitle").textContent = subtitle;
+      document.getElementById("endgame-amount").textContent = amountLabel;
+      document.getElementById("endgame-modal").classList.remove("hidden");
+    }
+
+    function handleWalkAway() {
+      if (gameState.currentStepIndex === 0) {
+        showEndgameModal(
+          "👋",
+          "Partita Terminata",
+          "Non hai ancora completato il primo gradino. Riprova per iniziare la scalata!",
+          "€0"
+        );
+        return;
+      }
+      const currentWon = PRIZE_LADDER[gameState.currentStepIndex - 1];
+      showEndgameModal(
+        "💼",
+        "Hai scelto di ritirarti!",
+        `Ottima strategia: ti fermi al gradino ${currentWon.step} e porti a casa il montepremi accumulato finora.`,
+        currentWon.label
+      );
+    }
+
+    function startNewGame() {
+      document.getElementById("endgame-modal").classList.add("hidden");
+      document.getElementById("mobile-ladder-modal").classList.add("hidden");
+
+      const topicSelect = document.getElementById("topic-select");
+      gameState.selectedTopic = topicSelect ? topicSelect.value : "ALL";
+      gameState.currentStepIndex = 0;
+      gameState.lifelines = {
+        fiftyFifty: false,
+        audience: false,
+        phone: false
+      };
+      gameState.sessionQuestions = buildOrderedGameDeck(gameState.selectedTopic);
+      loadCurrentStepQuestion();
+    }
+
+    // =========================================================
+    // 10. COLLEGAMENTO EVENTI E INIZIALIZZAZIONE
+    // =========================================================
+    window.addEventListener("DOMContentLoaded", () => {
+      document.getElementById("btn-lifeline-5050").addEventListener("click", useFiftyFifty);
+      document.getElementById("btn-lifeline-audience").addEventListener("click", useAudienceHelp);
+      document.getElementById("btn-lifeline-phone").addEventListener("click", usePhoneFriend);
+
+      document.getElementById("btn-confirm-choice").addEventListener("click", confirmAnswer);
+      document.getElementById("btn-cancel-choice").addEventListener("click", () => {
+        gameState.selectedOptionIndex = null;
+        document.getElementById("confirm-bar").classList.add("hidden");
+        document.querySelectorAll("#options-grid button").forEach((b) => b.classList.remove("answer-selected"));
+      });
+
+      document.getElementById("topic-select").addEventListener("change", startNewGame);
+
+      document.getElementById("btn-sound").addEventListener("click", (e) => {
+        soundEnabled = !soundEnabled;
+        e.currentTarget.textContent = soundEnabled ? "🔊" : "🔇";
+      });
+
+      // Azioni Desktop & Mobile
+      document.getElementById("btn-walk-away-desktop").addEventListener("click", handleWalkAway);
+      document.getElementById("btn-walk-away-mobile").addEventListener("click", handleWalkAway);
+      document.getElementById("btn-new-game-desktop").addEventListener("click", startNewGame);
+      document.getElementById("btn-new-game-mobile").addEventListener("click", startNewGame);
+      document.getElementById("btn-modal-restart").addEventListener("click", startNewGame);
+
+      // Modale Scala Mobile
+      const mobileModal = document.getElementById("mobile-ladder-modal");
+      document.getElementById("btn-toggle-ladder-mobile").addEventListener("click", () => {
+        mobileModal.classList.remove("hidden");
+      });
+      document.getElementById("btn-close-ladder-mobile").addEventListener("click", () => {
+        mobileModal.classList.add("hidden");
+      });
+      mobileModal.addEventListener("click", (e) => {
+        if (e.target === mobileModal) mobileModal.classList.add("hidden");
+      });
+
+      startNewGame();
+    });
+  </script>
+</body>
+</html>
