@@ -155,9 +155,9 @@
             <span id="badge-archive-count" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-400/30">
               Inedite: 0 / 0
             </span>
-            <span id="badge-pwa-status" class="hidden sm:inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">
-              Web App • Anti-Ripetizione Attivo
-            </span>
+            <button id="btn-fetch-online" type="button" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-sky-500/15 hover:bg-sky-500/30 text-sky-300 border border-sky-400/30 transition active:scale-95">
+              🌐 Rigenera Nuove
+            </button>
           </div>
         </div>
       </div>
@@ -365,34 +365,234 @@
 
   <script>
     // =========================================================
-    // 1. CONFIGURAZIONE PWA (MANIFEST DINAMICO & INSTALLAZIONE)
+    // 1. SCALA MONTEPREMI A 15 GRADINI (DIFFICOLTÀ CRESCENTE)
     // =========================================================
-    (function setupPWA() {
-      const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><radialGradient id="g" cx="50%" cy="35%" r="65%"><stop offset="0%" stop-color="#1e3a8a"/><stop offset="100%" stop-color="#090d16"/></radialGradient></defs><rect width="512" height="512" rx="112" fill="url(#g)"/><circle cx="256" cy="256" r="190" fill="none" stroke="#f59e0b" stroke-width="18"/><text x="256" y="315" font-family="Arial,sans-serif" font-weight="900" font-size="210" text-anchor="middle" fill="#fbbf24">€</text></svg>`;
+    const PRIZE_LADDER = [
+      { step: 1, amount: 100, label: "€100", tier: "Facile", safe: false },
+      { step: 2, amount: 200, label: "€200", tier: "Facile", safe: false },
+      { step: 3, amount: 300, label: "€300", tier: "Facile", safe: false },
+      { step: 4, amount: 500, label: "€500", tier: "Facile", safe: false },
+      { step: 5, amount: 1000, label: "€1.000", tier: "Facile", safe: false },
+      { step: 6, amount: 2000, label: "€2.000", tier: "Intermedio", safe: false },
+      { step: 7, amount: 5000, label: "€5.000", tier: "Intermedio", safe: true },
+      { step: 8, amount: 10000, label: "€10.000", tier: "Intermedio", safe: false },
+      { step: 9, amount: 16000, label: "€16.000", tier: "Intermedio", safe: false },
+      { step: 10, amount: 32000, label: "€32.000", tier: "Difficile", safe: true },
+      { step: 11, amount: 64000, label: "€64.000", tier: "Difficile", safe: false },
+      { step: 12, amount: 125000, label: "€125.000", tier: "Difficile", safe: false },
+      { step: 13, amount: 250000, label: "€250.000", tier: "Esperto", safe: false },
+      { step: 14, amount: 500000, label: "€500.000", tier: "Esperto", safe: false },
+      { step: 15, amount: 1000000, label: "€1.000.000", tier: "Esperto", safe: false }
+    ];
+
+    // =========================================================
+    // 2. ARCHIVIO BASE DI DOMANDE TEMATICHE (LIVELLI 1..15)
+    // =========================================================
+    const STATIC_QUESTIONS = [
+      // --- SPORT ---
+      { difficulty: 1, category: "Sport", q: "Quanti giocatori per squadra scendono in campo dall'inizio in una partita di calcio?", options: ["11", "9", "10", "12"], answer: 0, info: "Ogni squadra di calcio schiera 11 giocatori incluso il portiere." },
+      { difficulty: 3, category: "Sport", q: "In quale sport si utilizza il termine 'ace' per indicare un servizio vincente non toccato dall'avversario?", options: ["Tennis", "Basket", "Rugby", "Nuoto"], answer: 0, info: "Nel tennis (e nella pallavolo) l'ace è un punto diretto su battuta." },
+      { difficulty: 6, category: "Sport", q: "Quale ciclista italiano è soprannominato 'Il Campionissimo'?", options: ["Fausto Coppi", "Marco Pantani", "Gino Bartali", "Vincenzo Nibali"], answer: 0, info: "Fausto Coppi vinse 5 Giri d'Italia e 2 Tour de France." },
+      { difficulty: 9, category: "Sport", q: "Chi detiene il record mondiale maschile dei 100 metri piani con 9,58 secondi?", options: ["Usain Bolt", "Tyson Gay", "Carl Lewis", "Yohan Blake"], answer: 0, info: "Usain Bolt stabilì il record ai Mondiali di Berlino nel 2009." },
+      { difficulty: 13, category: "Sport", q: "Quanti punti vale una meta trasformata nel rugby a 15?", options: ["7 punti", "5 punti", "6 punti", "8 punti"], answer: 0, info: "La meta vale 5 punti e il calcio di trasformazione successivo ne aggiunge 2." },
+
+      // --- FILM E SERIE TV ---
+      { difficulty: 1, category: "Film e Serie TV", q: "Chi è il regista della saga cinematografica 'Il Signore degli Anelli'?", options: ["Peter Jackson", "Steven Spielberg", "James Cameron", "Ridley Scott"], answer: 0, info: "Peter Jackson diresse la trilogia girata in Nuova Zelanda." },
+      { difficulty: 4, category: "Film e Serie TV", q: "Come si chiama il professore di chimica protagonista della serie 'Breaking Bad'?", options: ["Walter White", "Jesse Pinkman", "Saul Goodman", "Hank Schrader"], answer: 0, info: "Walter White è interpretato da Bryan Cranston." },
+      { difficulty: 7, category: "Film e Serie TV", q: "Quale film italiano di Roberto Benigni vinse tre Premi Oscar nel 1999?", options: ["La vita è bella", "Il postino", "Nuovo Cinema Paradiso", "La grande bellezza"], answer: 0, info: "'La vita è bella' vinse miglior film straniero, miglior attore e migliore colonna sonora." },
+      { difficulty: 11, category: "Film e Serie TV", q: "Chi compose la celebre colonna sonora del film 'C'era una volta il West'?", options: ["Ennio Morricone", "Nino Rota", "John Williams", "Hans Zimmer"], answer: 0, info: "Ennio Morricone firmò alcune delle musiche più iconiche dei film di Sergio Leone." },
+      { difficulty: 15, category: "Film e Serie TV", q: "Quale regista sovietico diresse nel 1925 il capolavoro muto 'La corazzata Potëmkin'?", options: ["Sergej Ėjzenštejn", "Andrej Tarkovskij", "Dziga Vertov", "Vsevolod Pudovkin"], answer: 0, info: "Il film è celebre per l'uso rivoluzionario del montaggio delle attrazioni." },
+
+      // --- MEDICINA E SALUTE ---
+      { difficulty: 2, category: "Medicina e Salute", q: "Quale organo del corpo umano pompa il sangue in tutto l'apparato circolatorio?", options: ["Il cuore", "Il fegato", "La milza", "Il pancreas"], answer: 0, info: "Il cuore batte in media tra 60 e 100 volte al minuto a riposo." },
+      { difficulty: 5, category: "Medicina e Salute", q: "Quale vitamina viene sintetizzata principalmente dalla pelle grazie all'esposizione solare?", options: ["Vitamina D", "Vitamina C", "Vitamina B12", "Vitamina K"], answer: 0, info: "La vitamina D è fondamentale per l'assorbimento del calcio e la salute delle ossa." },
+      { difficulty: 8, category: "Medicina e Salute", q: "Quale scienziato scozzese scoprì la penicillina nel 1928?", options: ["Alexander Fleming", "Louis Pasteur", "Robert Koch", "Joseph Lister"], answer: 0, info: "La scoperta inaugurò l'era moderna degli antibiotici." },
+      { difficulty: 11, category: "Medicina e Salute", q: "Quale gruppo sanguigno è considerato donatore universale di globuli rossi?", options: ["0 negativo", "AB positivo", "A positivo", "B negativo"], answer: 0, info: "Il gruppo 0 Rh negativo è privo degli antigeni A, B e Rh sui globuli rossi." },
+      { difficulty: 14, category: "Medicina e Salute", q: "Quale neurotrasmettitore è principalmente carente nei pazienti affetti dal morbo di Parkinson?", options: ["Dopamina", "Serotonina", "Istamina", "Melatonina"], answer: 0, info: "La degenerazione dei neuroni dopaminergici della substantia nigra riduce la dopamina." },
+
+      // --- CURIOSITÀ E MISTERI ---
+      { difficulty: 2, category: "Curiosità e Misteri", q: "Quale celebre monumento toscano è famoso in tutto il mondo per la sua pendenza?", options: ["La Torre di Pisa", "Il Campanile di Giotto", "La Torre del Mangia", "La Ghirlandina"], answer: 0, info: "La Torre di Pisa iniziò a inclinarsi già durante la costruzione nel XII secolo." },
+      { difficulty: 5, category: "Curiosità e Misteri", q: "In quale paese si trovano le misteriose linee di Nazca tracciate sul terreno desertico?", options: ["Perù", "Messico", "Cile", "Egitto"], answer: 0, info: "I geoglifi di Nazca furono realizzati tra il 500 a.C. e il 500 d.C. nel sud del Perù." },
+      { difficulty: 9, category: "Curiosità e Misteri", q: "Quale celebre stele permise a Jean-François Champollion di decifrare i geroglifici egizi?", options: ["Stele di Rosetta", "Stele di Hammurabi", "Pietra di Palermo", "Stele di Merenptah"], answer: 0, info: "La Stele di Rosetta riporta lo stesso decreto in geroglifico, demotico e greco antico." },
+      { difficulty: 13, category: "Curiosità e Misteri", q: "Quale antico meccanismo greco rinvenuto in un relitto è considerato il primo calcolatore astronomico?", options: ["Macchina di Anticitera", "Astrolabio di Tolomeo", "Sfera di Archimede", "Orologio di Ctesibio"], answer: 0, info: "Risalente al II-I secolo a.C., calcolava eclissi e cicli astronomici con ingranaggi in bronzo." },
+
+      // --- CIBO E CUCINA ---
+      { difficulty: 1, category: "Cibo e Cucina", q: "Quale formaggio italiano DOP viene prodotto tradizionalmente con latte di bufala?", options: ["Mozzarella di Bufala Campana", "Parmigiano Reggiano", "Gorgonzola", "Asiago"], answer: 0, info: "La Mozzarella di Bufala Campana DOP è ottenuta esclusivamente da latte intero di bufala." },
+      { difficulty: 4, category: "Cibo e Cucina", q: "Quale spezia preziosa conferisce il tipico colore giallo intenso al risotto alla milanese?", options: ["Zafferano", "Curcuma", "Paprika", "Cardamomo"], answer: 0, info: "Lo zafferano si ricava dagli stimmi del fiore Crocus sativus." },
+      { difficulty: 8, category: "Cibo e Cucina", q: "Quale ingrediente principale caratterizza la salsa tradizionale giapponese 'wasabi'?", options: ["Una radice/rizoma piccante", "Alga nori fermentata", "Semi di sesamo nero", "Aceto di riso dolce"], answer: 0, info: "Il vero wasabi si ottiene grattugiando il rizoma della pianta Eutrema japonicum." },
+      { difficulty: 12, category: "Cibo e Cucina", q: "Quale reazione chimica tra amminoacidi e zuccheri rende dorata e saporita la crosta del pane e della carne arrostita?", options: ["Reazione di Maillard", "Fermentazione malolattica", "Saponificazione", "Sublimazione"], answer: 0, info: "Descritta dal chimico Louis-Camille Maillard nel 1912, avviene intorno ai 140-165 °C." },
+
+      // --- SPAZIO E ASTRONOMIA ---
+      { difficulty: 1, category: "Spazio e Astronomia", q: "Qual è il pianeta più vicino al Sole nel nostro Sistema Solare?", options: ["Mercurio", "Venere", "Marte", "Terra"], answer: 0, info: "Mercurio orbita a una distanza media di circa 58 milioni di chilometri dal Sole." },
+      { difficulty: 4, category: "Spazio e Astronomia", q: "Chi fu il primo essere umano a camminare sulla superficie della Luna nel 1969?", options: ["Neil Armstrong", "Buzz Aldrin", "Jurij Gagarin", "Michael Collins"], answer: 0, info: "Neil Armstrong mise piede sulla Luna il 20 luglio 1969 con la missione Apollo 11." },
+      { difficulty: 8, category: "Spazio e Astronomia", q: "Qual è il pianeta più grande del Sistema Solare?", options: ["Giove", "Saturno", "Nettuno", "Urano"], answer: 0, info: "Giove ha una massa più che doppia rispetto a tutti gli altri pianeti messi insieme." },
+      { difficulty: 13, category: "Spazio e Astronomia", q: "Come si chiama il confine attorno a un buco nero oltre il quale nemmeno la luce può sfuggire?", options: ["Orizzonte degli eventi", "Singolarità nuda", "Nube di Oort", "Fotosfera"], answer: 0, info: "All'orizzonte degli eventi la velocità di fuga eguaglia la velocità della luce." },
+
+      // --- ARCHITETTURA E DESIGN ---
+      { difficulty: 3, category: "Architettura e Design", q: "In quale città europea si trova la Sagrada Família progettata da Antoni Gaudí?", options: ["Barcellona", "Madrid", "Lisbona", "Valencia"], answer: 0, info: "I lavori della basilica di Barcellona iniziarono nel 1882." },
+      { difficulty: 7, category: "Architettura e Design", q: "Chi progettò la celebre cupola ottagonale del Duomo di Firenze?", options: ["Filippo Brunelleschi", "Leon Battista Alberti", "Donato Bramante", "Michelangelo Buonarroti"], answer: 0, info: "Brunelleschi realizzò la cupola autoportante senza armatura lignea centrale." },
+      { difficulty: 11, category: "Architettura e Design", q: "Quale scuola tedesca di architettura e design fu fondata da Walter Gropius nel 1919?", options: ["Bauhaus", "De Stijl", "Art Nouveau", "Brutalismo"], answer: 0, info: "Il Bauhaus rivoluzionò il design industriale e l'architettura moderna." },
+
+      // --- TECNOLOGIA E LOGICA ---
+      { difficulty: 2, category: "Tecnologia e Logica", q: "Quanti bit formano un singolo byte nell'informatica moderna?", options: ["8 bit", "4 bit", "16 bit", "10 bit"], answer: 0, info: "Un byte è composto da 8 bit e può rappresentare 256 valori distinti." },
+      { difficulty: 6, category: "Tecnologia e Logica", q: "Chi è considerato l'inventore del World Wide Web al CERN nel 1989?", options: ["Tim Berners-Lee", "Bill Gates", "Steve Wozniak", "Linus Torvalds"], answer: 0, info: "Tim Berners-Lee sviluppò HTTP, HTML e il primo browser web." },
+      { difficulty: 10, category: "Tecnologia e Logica", q: "Quale matematico britannico ideò l'omonimo test per valutare l'intelligenza di una macchina?", options: ["Alan Turing", "Charles Babbage", "George Boole", "Claude Shannon"], answer: 0, info: "Alan Turing propose il 'Gioco dell'imitazione' nel 1950." },
+
+      // --- SCIENZA E NATURA ---
+      { difficulty: 1, category: "Scienza e Natura", q: "Qual è la formula chimica dell'acqua?", options: ["H₂O", "CO₂", "NaCl", "O₂"], answer: 0, info: "Ogni molecola d'acqua è formata da due atomi di idrogeno e uno di ossigeno." },
+      { difficulty: 5, category: "Scienza e Natura", q: "Quale gas costituisce circa il 78% dell'atmosfera terrestre?", options: ["Azoto", "Ossigeno", "Anidride carbonica", "Argon"], answer: 0, info: "L'azoto (N₂) è il componente principale dell'aria che respiriamo." },
+      { difficulty: 9, category: "Scienza e Natura", q: "Qual è il simbolo chimico dell'oro nella tavola periodica?", options: ["Au", "Ag", "Fe", "Or"], answer: 0, info: "Il simbolo Au deriva dal termine latino 'aurum'." },
+      { difficulty: 14, category: "Scienza e Natura", q: "Quale particella subatomica scoperta al CERN nel 2012 conferisce massa alle particelle elementari?", options: ["Bosone di Higgs", "Quark top", "Neutrino muonico", "Positrone"], answer: 0, info: "Il bosone di Higgs fu teorizzato nel 1964 da Peter Higgs e altri fisici." },
+
+      // --- STORIA E GEOGRAFIA ---
+      { difficulty: 1, category: "Storia e Geografia", q: "Qual è la capitale della Francia?", options: ["Parigi", "Lione", "Marsiglia", "Nizza"], answer: 0, info: "Parigi sorge lungo il fiume Senna ed è la capitale francese." },
+      { difficulty: 4, category: "Storia e Geografia", q: "In quale anno cadde il Muro di Berlino?", options: ["1989", "1991", "1985", "1979"], answer: 0, info: "Il Muro di Berlino fu aperto il 9 novembre 1989." },
+      { difficulty: 7, category: "Storia e Geografia", q: "Qual è il fiume più lungo d'Italia?", options: ["Po", "Tevere", "Adige", "Arno"], answer: 0, info: "Il Po è lungo circa 652 km e sfocia nel Mare Adriatico." },
+      { difficulty: 12, category: "Storia e Geografia", q: "Quale stretto separa l'Europa dall'Africa tra Spagna e Marocco?", options: ["Stretto di Gibilterra", "Stretto di Messina", "Stretto dei Dardanelli", "Stretto di Hormuz"], answer: 0, info: "Nel punto più stretto misura circa 14,3 chilometri." },
+
+      // --- ARTE E LETTERATURA ---
+      { difficulty: 2, category: "Arte e Letteratura", q: "Chi dipinse la celebre 'Gioconda' conservata al Museo del Louvre?", options: ["Leonardo da Vinci", "Raffaello Sanzio", "Sandro Botticelli", "Caravaggio"], answer: 0, info: "Leonardo da Vinci iniziò il ritratto di Monna Lisa intorno al 1503." },
+      { difficulty: 6, category: "Arte e Letteratura", q: "Chi è l'autore de 'I Promessi Sposi'?", options: ["Alessandro Manzoni", "Giacomo Leopardi", "Giovanni Verga", "Ugo Foscolo"], answer: 0, info: "L'edizione definitiva ('quarantana') uscì tra il 1840 e il 1842." },
+      { difficulty: 10, category: "Arte e Letteratura", q: "Quale pittore olandese dipinse 'La notte stellata' nel 1889?", options: ["Vincent van Gogh", "Johannes Vermeer", "Rembrandt", "Piet Mondrian"], answer: 0, info: "Van Gogh dipinse il quadro durante il soggiorno a Saint-Rémy-de-Provence." },
+      { difficulty: 15, category: "Arte e Letteratura", q: "Come si intitola l'ultima cantica della 'Divina Commedia' di Dante Alighieri?", options: ["Paradiso", "Purgatorio", "Inferno", "Convivio"], answer: 0, info: "La Divina Commedia si articola in Inferno, Purgatorio e Paradiso (100 canti totali)." },
+
+      // --- MUSICA ---
+      { difficulty: 2, category: "Musica", q: "Quante corde ha normalmente una chitarra classica standard?", options: ["6 corde", "4 corde", "5 corde", "8 corde"], answer: 0, info: "L'accordatura standard è Mi-La-Re-Sol-Si-Mi." },
+      { difficulty: 6, category: "Musica", q: "Quale celebre compositore tedesco continuò a scrivere sinfonie anche dopo essere diventato sordo?", options: ["Ludwig van Beethoven", "Wolfgang Amadeus Mozart", "Johann Sebastian Bach", "Franz Schubert"], answer: 0, info: "Beethoven diresse persino la prima della Nona Sinfonia nel 1824." },
+      { difficulty: 11, category: "Musica", q: "Quale celebre soprano greco-statunitense era soprannominata 'La Divina'?", options: ["Maria Callas", "Renata Tebaldi", "Montserrat Caballé", "Joan Sutherland"], answer: 0, info: "Maria Callas fu una delle figure più celebri nella storia dell'opera lirica." },
+
+      // --- TRADIZIONI E CULTURA ---
+      { difficulty: 3, category: "Tradizioni e Cultura", q: "In quale città italiana si corre due volte l'anno lo storico Palio in Piazza del Campo?", options: ["Siena", "Asti", "Ferrara", "Arezzo"], answer: 0, info: "Il Palio di Siena si disputa il 2 luglio e il 16 agosto." },
+      { difficulty: 7, category: "Tradizioni e Cultura", q: "Quale festa tradizionale veneziana è celebre in tutto il mondo per le sue maschere storiche?", options: ["Il Carnevale di Venezia", "La Regata Storica", "La Festa del Redentore", "La Sensa"], answer: 0, info: "Le prime testimonianze documentate del Carnevale di Venezia risalgono al XI secolo." },
+      { difficulty: 12, category: "Tradizioni e Cultura", q: "Quale antica arte giapponese consiste nel piegare la carta senza tagliarla né incollarla?", options: ["Origami", "Ikebana", "Kintsugi", "Bonsai"], answer: 0, info: "Il termine deriva da 'ori' (piegare) e 'kami' (carta)." }
+    ];
+
+    // =========================================================
+    // 3. GENERATORE PROCEDURALE TEMATICO (CAPITALI, ELEMENTI, OPERE)
+    // =========================================================
+    function generateProceduralQuestions() {
+      const generated = [];
+
+      const capitals = [
+        { diff: 2, country: "Spagna", cap: "Madrid", wrong: ["Barcellona", "Siviglia", "Valencia"] },
+        { diff: 3, country: "Germania", cap: "Berlino", wrong: ["Monaco", "Amburgo", "Francoforte"] },
+        { diff: 4, country: "Portogallo", cap: "Lisbona", wrong: ["Porto", "Coimbra", "Faro"] },
+        { diff: 5, country: "Grecia", cap: "Atene", wrong: ["Salonicco", "Patrasso", "Sparta"] },
+        { diff: 6, country: "Norvegia", cap: "Oslo", wrong: ["Bergen", "Stoccolma", "Helsinki"] },
+        { diff: 7, country: "Argentina", cap: "Buenos Aires", wrong: ["Córdoba", "Santiago", "Montevideo"] },
+        { diff: 8, country: "Canada", cap: "Ottawa", wrong: ["Toronto", "Montreal", "Vancouver"] },
+        { diff: 9, country: "Australia", cap: "Canberra", wrong: ["Sydney", "Melbourne", "Brisbane"] },
+        { diff: 11, country: "Nuova Zelanda", cap: "Wellington", wrong: ["Auckland", "Christchurch", "Queenstown"] },
+        { diff: 13, country: "Islanda", cap: "Reykjavík", wrong: ["Akureyri", "Nuuk", "Tórshavn"] }
+      ];
+
+      capitals.forEach((c) => {
+        generated.push({
+          difficulty: c.diff,
+          category: "Storia e Geografia",
+          q: `Qual è la capitale ufficiale di: ${c.country}?`,
+          options: [c.cap, ...c.wrong],
+          answer: 0,
+          info: `La capitale dello Stato di ${c.country} è ${c.cap}.`
+        });
+      });
+
+      const elements = [
+        { diff: 3, name: "Ossigeno", sym: "O", wrong: ["Os", "Ox", "Og"] },
+        { diff: 4, name: "Ferro", sym: "Fe", wrong: ["Fr", "Ir", "Fi"] },
+        { diff: 6, name: "Sodio", sym: "Na", wrong: ["So", "Sd", "Sn"] },
+        { diff: 8, name: "Potassio", sym: "K", wrong: ["P", "Pt", "Po"] },
+        { diff: 10, name: "Argento", sym: "Ag", wrong: ["Ar", "Au", "Al"] },
+        { diff: 12, name: "Mercurio", sym: "Hg", wrong: ["Me", "Mr", "Mg"] },
+        { diff: 15, name: "Tungsteno", sym: "W", wrong: ["Tu", "Tg", "Tn"] }
+      ];
+
+      elements.forEach((el) => {
+        generated.push({
+          difficulty: el.diff,
+          category: "Scienza e Natura",
+          q: `Qual è il simbolo chimico dell'elemento "${el.name}" nella tavola periodica?`,
+          options: [el.sym, ...el.wrong],
+          answer: 0,
+          info: `Nella tavola periodica ${el.name} è indicato con il simbolo "${el.sym}".`
+        });
+      });
+
+      // Domande extra bilanciate su tutti i temi per garantire copertura completa 1..15
+      const extraThemed = [
+        { difficulty: 2, category: "Sport", q: "Quanti cerchi intrecciati compongono la bandiera olimpica?", options: ["5", "4", "6", "7"], answer: 0, info: "I 5 cerchi rappresentano i cinque continenti uniti dallo sport." },
+        { difficulty: 5, category: "Sport", q: "Quale torneo del Grande Slam di tennis si gioca sull'erba a Londra?", options: ["Wimbledon", "Roland Garros", "US Open", "Australian Open"], answer: 0, info: "Wimbledon è il torneo di tennis più antico al mondo (dal 1877)." },
+        { difficulty: 8, category: "Sport", q: "Quanti chilometri misura ufficialmente una maratona olimpica?", options: ["42,195 km", "40,000 km", "45,500 km", "38,200 km"], answer: 0, info: "La distanza fu fissata ai Giochi di Londra 1908." },
+        { difficulty: 11, category: "Sport", q: "Quale scuderia di Formula 1 ha vinto il maggior numero di campionati costruttori nella storia?", options: ["Ferrari", "McLaren", "Williams", "Mercedes"], answer: 0, info: "La Scuderia Ferrari è l'unica presente in tutte le edizioni dal 1950." },
+        { difficulty: 14, category: "Sport", q: "Chi è stato il primo calciatore a vincere 8 Palloni d'Oro?", options: ["Lionel Messi", "Cristiano Ronaldo", "Michel Platini", "Johan Cruijff"], answer: 0, info: "Lionel Messi ha conquistato l'ottavo Pallone d'Oro nel 2023." },
+
+        { difficulty: 2, category: "Film e Serie TV", q: "Quale celebre maghetto frequenta la scuola di Hogwarts?", options: ["Harry Potter", "Percy Jackson", "Frodo Baggins", "Merlino"], answer: 0, info: "Nato dalla penna di J.K. Rowling, è protagonista di otto film." },
+        { difficulty: 6, category: "Film e Serie TV", q: "In quale serie TV ambientata a Hawkins appare il mondo parallelo del 'Sottosopra'?", options: ["Stranger Things", "Dark", "The OA", "Twin Peaks"], answer: 0, info: "Stranger Things è creata dai fratelli Duffer." },
+        { difficulty: 9, category: "Film e Serie TV", q: "Chi ha diretto il film 'Inception' e 'Interstellar'?", options: ["Christopher Nolan", "Denis Villeneuve", "David Fincher", "Quentin Tarantino"], answer: 0, info: "Christopher Nolan è noto per le trame legate al tempo e alla percezione." },
+        { difficulty: 13, category: "Film e Serie TV", q: "Quale film del 1994 diretto da Quentin Tarantino vinse la Palma d'Oro a Cannes?", options: ["Pulp Fiction", "Le iene", "Jackie Brown", "Kill Bill"], answer: 0, info: "Pulp Fiction vinse anche l'Oscar per la migliore sceneggiatura originale." },
+
+        { difficulty: 3, category: "Medicina e Salute", q: "Quale apparato del corpo umano comprende trachea, bronchi e alveoli?", options: ["Apparato respiratorio", "Apparato digerente", "Sistema linfatico", "Sistema endocrino"], answer: 0, info: "Gli alveoli polmonari permettono lo scambio tra ossigeno e anidride carbonica." },
+        { difficulty: 7, category: "Medicina e Salute", q: "Quale ormone prodotto dal pancreas regola la riduzione della glicemia nel sangue?", options: ["Insulina", "Adrenalina", "Cortisolo", "Tiroxina"], answer: 0, info: "L'insulina è secreta dalle cellule beta delle isole di Langerhans." },
+        { difficulty: 12, category: "Medicina e Salute", q: "Quale osso è il più lungo e resistente dello scheletro umano?", options: ["Femore", "Tibia", "Omero", "Radio"], answer: 0, info: "Il femore costituisce lo scheletro della coscia." },
+        { difficulty: 15, category: "Medicina e Salute", q: "Quale nervo cranico è il principale responsabile del controllo parasimpatico di cuore e apparato digerente?", options: ["Nervo vago (X)", "Nervo ottico (II)", "Nervo trigemino (V)", "Nervo ipoglosso (XII)"], answer: 0, info: "Il nervo vago è il decimo paio di nervi cranici." },
+
+        { difficulty: 3, category: "Curiosità e Misteri", q: "Quale isola cilena dell'Oceano Pacifico è celebre per le monumentali statue chiamate Moai?", options: ["Isola di Pasqua", "Isola di Capri", "Isola di Wight", "Isola di Man"], answer: 0, info: "Rapa Nui (Isola di Pasqua) ospita quasi 900 statue scolpite nel tufo vulcanico." },
+        { difficulty: 7, category: "Curiosità e Misteri", q: "Quale celebre manoscritto medievale cifrato conservato a Yale non è ancora stato decifrato con certezza?", options: ["Manoscritto Voynich", "Codice Leicester", "Libro di Kells", "Codice Atlantico"], answer: 0, info: "Risalente al XV secolo, contiene illustrazioni botaniche e astronomiche ignote." },
+        { difficulty: 11, category: "Curiosità e Misteri", q: "Quale città romana fu sepolta dall'eruzione del Vesuvio nel 79 d.C. insieme a Ercolano?", options: ["Pompei", "Ostia Antica", "Paestum", "Aquileia"], answer: 0, info: "Le ceneri vulcaniche hanno conservato affreschi, mosaici e calchi della vita quotidiana." },
+        { difficulty: 15, category: "Curiosità e Misteri", q: "Quale complesso megalitico inglese nel Wiltshire è allineato con il sorgere del sole al solstizio d'estate?", options: ["Stonehenge", "Avebury", "Carnac", "Newgrange"], answer: 0, info: "Stonehenge fu eretto in più fasi tra il 3100 e il 1600 a.C." },
+
+        { difficulty: 2, category: "Cibo e Cucina", q: "Quale dolce al cucchiaio italiano viene preparato con savoiardi, caffè, mascarpone e cacao?", options: ["Tiramisù", "Panna cotta", "Zabaione", "Cannolo"], answer: 0, info: "Il tiramisù è uno dei dessert italiani più conosciuti al mondo." },
+        { difficulty: 6, category: "Cibo e Cucina", q: "Quale olio è alla base del pesto alla genovese insieme a basilico, pinoli, aglio e formaggi?", options: ["Olio extravergine di oliva", "Olio di semi di girasole", "Olio di arachidi", "Olio di sesamo"], answer: 0, info: "Il Basilico Genovese DOP e l'olio EVO ligure sono ingredienti cardine della ricetta." },
+        { difficulty: 10, category: "Cibo e Cucina", q: "Quale fungo ipogeo pregiato rende celebre la città piemontese di Alba?", options: ["Tartufo bianco", "Porcino nero", "Ovulo reale", "Finferlo"], answer: 0, info: "Il Tuber magnatum pico viene raccolto in autunno con cani addestrati." },
+        { difficulty: 14, category: "Cibo e Cucina", q: "Quale vitigno autoctono piemontese dà origine ai vini Barolo e Barbaresco?", options: ["Nebbiolo", "Sangiovese", "Barbera", "Primitivo"], answer: 0, info: "Il nome Nebbiolo deriva probabilmente dalle nebbie autunnali delle Langhe." },
+
+        { difficulty: 2, category: "Spazio e Astronomia", q: "Qual è l'unico satellite naturale della Terra?", options: ["La Luna", "Fobos", "Titano", "Europa"], answer: 0, info: "La Luna dista in media circa 384.400 km dalla Terra." },
+        { difficulty: 6, category: "Spazio e Astronomia", q: "Quale pianeta del Sistema Solare è celebre per il suo spettacolare sistema di anelli visibili anche con piccoli telescopi?", options: ["Saturno", "Marte", "Mercurio", "Venere"], answer: 0, info: "Gli anelli di Saturno sono composti principalmente da ghiaccio e polvere." },
+        { difficulty: 10, category: "Spazio e Astronomia", q: "Quale galassia a spirale è la più grande vicina alla nostra Via Lattea?", options: ["Galassia di Andromeda", "Galassia Sombrero", "Grande Nube di Magellano", "Galassia Vortice"], answer: 0, info: "Andromeda (M31) dista circa 2,5 milioni di anni luce dalla Terra." },
+
+        { difficulty: 2, category: "Architettura e Design", q: "In quale città si trova il Colosseo (Anfiteatro Flavio)?", options: ["Roma", "Napoli", "Verona", "Milano"], answer: 0, info: "Inaugurato nell'80 d.C., poteva ospitare fino a 50.000-70.000 spettatori." },
+        { difficulty: 5, category: "Architettura e Design", q: "Quale celebre torre metallica fu costruita a Parigi per l'Esposizione Universale del 1889?", options: ["Torre Eiffel", "Torre Montparnasse", "Torre Agbar", "Space Needle"], answer: 0, info: "Progettata dall'ingegnere Gustave Eiffel, è alta oltre 300 metri." },
+        { difficulty: 9, category: "Architettura e Design", q: "Chi progettò la celebre casa sulla cascata ('Fallingwater') in Pennsylvania?", options: ["Frank Lloyd Wright", "Le Corbusier", "Mies van der Rohe", "Renzo Piano"], answer: 0, info: "Realizzata nel 1935-1939, è un capolavoro dell'architettura organica." },
+        { difficulty: 14, category: "Architettura e Design", q: "Quale architetto italiano ha progettato insieme a Richard Rogers il Centre Pompidou di Parigi?", options: ["Renzo Piano", "Aldo Rossi", "Gio Ponti", "Pier Luigi Nervi"], answer: 0, info: "Inaugurato nel 1977, espone all'esterno tubazioni e strutture portanti." },
+
+        { difficulty: 4, category: "Tecnologia e Logica", q: "Cosa significa l'acronimo 'CPU' in un computer?", options: ["Central Processing Unit", "Computer Personal Utility", "Control Power Unit", "Core Program User"], answer: 0, info: "La CPU è l'unità centrale di elaborazione che esegue le istruzioni dei programmi." },
+        { difficulty: 8, category: "Tecnologia e Logica", q: "Quale linguaggio di programmazione prende il nome dal gruppo comico britannico 'Monty Python'?", options: ["Python", "Ruby", "Java", "Swift"], answer: 0, info: "Guido van Rossum creò Python alla fine degli anni Ottanta." },
+        { difficulty: 13, category: "Tecnologia e Logica", q: "Quale algoritmo di ricerca trova un elemento in un array ordinato dimezzando l'intervallo a ogni passo?", options: ["Ricerca binaria", "Ricerca lineare", "Bubble sort", "Visita in ampiezza"], answer: 0, info: "La ricerca binaria ha complessità temporale logaritmica O(log n)." },
+
+        { difficulty: 4, category: "Musica", q: "Chi compose 'Le quattro stagioni' nel XVIII secolo?", options: ["Antonio Vivaldi", "Giuseppe Verdi", "Gioachino Rossini", "Niccolò Paganini"], answer: 0, info: "I quattro concerti per violino furono pubblicati nel 1725." },
+        { difficulty: 9, category: "Musica", q: "Quale opera di Giuseppe Verdi contiene il celebre coro del 'Va, pensiero'?", options: ["Nabucco", "Aida", "La traviata", "Rigoletto"], answer: 0, info: "Il Nabucco debuttò al Teatro alla Scala di Milano nel 1842." },
+        { difficulty: 14, category: "Musica", q: "Quale celebre violinista genovese del XIX secolo era soprannominato 'il violinista del diavolo'?", options: ["Niccolò Paganini", "Arcangelo Corelli", "Giuseppe Tartini", "Tomaso Albinoni"], answer: 0, info: "Paganini compose i celebri 24 Capricci per violino solo." },
+
+        { difficulty: 5, category: "Tradizioni e Cultura", q: "In quale regione italiana si trova la Valle dei Templi di Agrigento?", options: ["Sicilia", "Calabria", "Puglia", "Campania"], answer: 0, info: "La Valle dei Templi conserva straordinari templi dorici della Magna Grecia." },
+        { difficulty: 9, category: "Tradizioni e Cultura", q: "Quali sono le caratteristiche abitazioni coniche in pietra a secco di Alberobello?", options: ["Trulli", "Sassi", "Nuraghi", "Dammusi"], answer: 0, info: "I trulli di Alberobello sono Patrimonio dell'Umanità UNESCO dal 1996." },
+        { difficulty: 14, category: "Tradizioni e Cultura", q: "Come si chiamano le antiche costruzioni megalitiche tronco-coniche tipiche della Sardegna?", options: ["Nuraghi", "Menhir", "Dolmen", "Ziggurat"], answer: 0, info: "In Sardegna si contano oltre 7.000 nuraghi risalenti all'Età del Bronzo." }
+      ];
+
+      return [...generated, ...extraThemed];
+    }
+
+    // =========================================================
+    // 4. PWA MANIFEST DINAMICO & SERVICE WORKER OFFLINE
+    // =========================================================
+    (function setupPwa() {
+      const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#090d16"/><circle cx="256" cy="256" r="196" fill="none" stroke="#f59e0b" stroke-width="24"/><text x="256" y="318" font-family="Arial,sans-serif" font-size="220" font-weight="bold" fill="#fbbf24" text-anchor="middle">€</text></svg>`;
       const iconUrl = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgIcon);
 
-      const appleIcon = document.getElementById("pwa-apple-icon");
-      if (appleIcon) appleIcon.href = iconUrl;
+      const appleLink = document.getElementById("pwa-apple-icon");
+      if (appleLink) appleLink.href = iconUrl;
 
       const manifestObj = {
         name: "Il Miliardario - Quiz Interattivo",
         short_name: "Il Miliardario",
-        description: "Scala 15 gradini in difficoltà crescente fino a €1.000.000",
-        start_url: "./",
+        start_url: ".",
         display: "standalone",
         background_color: "#090d16",
         theme_color: "#090d16",
-        icons: [
-          { src: iconUrl, sizes: "192x192", type: "image/svg+xml" },
-          { src: iconUrl, sizes: "512x512", type: "image/svg+xml" }
-        ]
+        icons: [{ src: iconUrl, sizes: "512x512", type: "image/svg+xml" }]
       };
-
+      const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: "application/manifest+json" });
       const manifestLink = document.getElementById("pwa-manifest-link");
-      if (manifestLink) {
-        const blob = new Blob([JSON.stringify(manifestObj)], { type: "application/manifest+json" });
-        manifestLink.href = URL.createObjectURL(blob);
-      }
+      if (manifestLink) manifestLink.href = URL.createObjectURL(manifestBlob);
 
       let deferredPrompt = null;
       const installBtn = document.getElementById("btn-install-app");
@@ -401,7 +601,6 @@
         deferredPrompt = e;
         if (installBtn) installBtn.classList.remove("hidden");
       });
-
       if (installBtn) {
         installBtn.addEventListener("click", async () => {
           if (!deferredPrompt) return;
@@ -414,286 +613,244 @@
     })();
 
     // =========================================================
-    // 2. SCALA MONTEPREMI A 15 GRADINI (DIFFICOLTÀ CRESCENTE)
+    // 5. STATO DEL GIOCO, MOTORE DINAMICO INFINITO & FONTI ONLINE
     // =========================================================
-    const PRIZE_LADDER = [
-      { step: 1, amount: 100, label: "€100", safe: false, tier: "Facile" },
-      { step: 2, amount: 200, label: "€200", safe: false, tier: "Facile" },
-      { step: 3, amount: 300, label: "€300", safe: false, tier: "Facile" },
-      { step: 4, amount: 500, label: "€500", safe: false, tier: "Facile" },
-      { step: 5, amount: 1000, label: "€1.000", safe: false, tier: "Intermedio" },
-      { step: 6, amount: 2000, label: "€2.000", safe: false, tier: "Intermedio" },
-      { step: 7, amount: 5000, label: "€5.000", safe: true, tier: "Intermedio" },
-      { step: 8, amount: 8000, label: "€8.000", safe: false, tier: "Intermedio" },
-      { step: 9, amount: 16000, label: "€16.000", safe: false, tier: "Intermedio" },
-      { step: 10, amount: 32000, label: "€32.000", safe: true, tier: "Difficile" },
-      { step: 11, amount: 64000, label: "€64.000", safe: false, tier: "Difficile" },
-      { step: 12, amount: 125000, label: "€125.000", safe: false, tier: "Difficile" },
-      { step: 13, amount: 250000, label: "€250.000", safe: false, tier: "Esperto" },
-      { step: 14, amount: 500000, label: "€500.000", safe: false, tier: "Esperto" },
-      { step: 15, amount: 1000000, label: "€1.000.000", safe: true, tier: "Esperto" }
-    ];
+    const ONLINE_CACHE_KEY = "il_miliardario_dynamic_cache_v3";
+    const SEEN_STORAGE_KEY = "il_miliardario_seen_history_v3";
+    let generationEpoch = Number(localStorage.getItem("il_miliardario_epoch") || "1");
 
-    // =========================================================
-    // 3. ARCHIVIO BASE CALIBRATO (LIVELLI 1 -> 15)
-    // =========================================================
-    const STATIC_QUESTIONS = [
-      // LIVELLO 1
-      { difficulty: 1, category: "Storia e Geografia", q: "Qual è la capitale d'Italia?", options: ["Roma", "Milano", "Napoli", "Torino"], answer: 0, info: "Roma è capitale d'Italia dal 1871." },
-      { difficulty: 1, category: "Sport", q: "Quanti giocatori per squadra scendono in campo dall'inizio in una partita di calcio?", options: ["11", "10", "9", "12"], answer: 0, info: "Ogni squadra schiera 11 giocatori incluso il portiere." },
-      { difficulty: 1, category: "Scienza e Natura", q: "Quale gas respiriamo principalmente per vivere?", options: ["Ossigeno", "Elio", "Metano", "Neon"], answer: 0, info: "L'ossigeno costituisce circa il 21% dell'atmosfera terrestre." },
-      { difficulty: 1, category: "Cibo e Cucina", q: "Qual è l'ingrediente principale del guacamole?", options: ["Avocado", "Zucchina", "Cetriolo", "Piselli"], answer: 0, info: "Il guacamole è una salsa tradizionale messicana a base di avocado." },
+    // Motore combinatorio che sintetizza decine di domande sempre diverse a ogni ciclo/epoca
+    function synthesizeFreshCombinatorialBatch(epochSeed = 1) {
+      const fresh = [];
 
-      // LIVELLO 2
-      { difficulty: 2, category: "Spazio e Astronomia", q: "Qual è la stella al centro del nostro Sistema Solare?", options: ["Il Sole", "Sirio", "Proxima Centauri", "Vega"], answer: 0, info: "Il Sole contiene oltre il 99,8% della massa dell'intero Sistema Solare." },
-      { difficulty: 2, category: "Film e Serie TV", q: "Chi è il protagonista principale della saga cinematografica 'Pirati dei Caraibi'?", options: ["Jack Sparrow", "Will Turner", "Hector Barbossa", "Davy Jones"], answer: 0, info: "Il capitano Jack Sparrow è interpretato da Johnny Depp." },
-      { difficulty: 2, category: "Musica", q: "Quante corde ha una chitarra classica standard?", options: ["6", "4", "8", "12"], answer: 0, info: "Una chitarra classica ha 6 corde accordate tradizionalmente in Mi-La-Re-Sol-Si-Mi." },
-      { difficulty: 2, category: "Medicina e Salute", q: "Quale organo pompa il sangue in tutto il corpo umano?", options: ["Il cuore", "Il fegato", "Il pancreas", "La milza"], answer: 0, info: "Il cuore batte in media circa 100.000 volte al giorno." },
-
-      // LIVELLO 3
-      { difficulty: 3, category: "Arte e Letteratura", q: "Chi ha dipinto la celeberrima 'Gioconda'?", options: ["Leonardo da Vinci", "Michelangelo", "Raffaello", "Caravaggio"], answer: 0, info: "La Gioconda (Monna Lisa) è conservata al Museo del Louvre di Parigi." },
-      { difficulty: 3, category: "Storia e Geografia", q: "Qual è il fiume più lungo d'Italia?", options: ["Il Po", "Il Tevere", "L'Arno", "L'Adige"], answer: 0, info: "Il Po è lungo circa 652 km e sfocia nel Mar Adriatico." },
-      { difficulty: 3, category: "Tecnologia e Logica", q: "Cosa significa la sigla 'WWW' all'inizio degli indirizzi web?", options: ["World Wide Web", "World Wireless Window", "Web Wide Work", "Wide World Wire"], answer: 0, info: "Il World Wide Web fu ideato da Tim Berners-Lee al CERN nel 1989." },
-      { difficulty: 3, category: "Curiosità e Misteri", q: "Quale paese europeo ha la forma geografica di uno stivale?", options: ["Italia", "Spagna", "Grecia", "Portogallo"], answer: 0, info: "La penisola italiana è universalmente riconosciuta per la sua silhouette a stivale." },
-
-      // LIVELLO 4
-      { difficulty: 4, category: "Sport", q: "In quale sport si utilizza il termine 'ace' per indicare un punto diretto su battuta?", options: ["Tennis", "Nuoto", "Ciclismo", "Scherma"], answer: 0, info: "Nel tennis (e nella pallavolo) l'ace è un servizio vincente non toccato dall'avversario." },
-      { difficulty: 4, category: "Scienza e Natura", q: "A quale temperatura bolle l'acqua distillata a livello del mare?", options: ["100 °C", "90 °C", "80 °C", "120 °C"], answer: 0, info: "Alla pressione atmosferica standard (1 atm), l'acqua bolle a 100 °C." },
-      { difficulty: 4, category: "Tradizioni e Cultura", q: "In quale regione italiana si trova il borgo di Ripacandida?", options: ["Basilicata", "Puglia", "Calabria", "Campania"], answer: 0, info: "Ripacandida sorge nell'area del Vulture-Melfese in provincia di Potenza, Basilicata." },
-      { difficulty: 4, category: "Film e Serie TV", q: "Quale regista italiano ha diretto 'La vita è bella' vincendo l'Oscar nel 1999?", options: ["Roberto Benigni", "Giuseppe Tornatore", "Paolo Sorrentino", "Federico Fellini"], answer: 0, info: "Il film vinse 3 premi Oscar: miglior film straniero, miglior attore e migliore colonna sonora." },
-
-      // LIVELLO 5
-      { difficulty: 5, category: "Architettura e Design", q: "In quale città si trova il Colosseo (Anfiteatro Flavio)?", options: ["Roma", "Verona", "Pompei", "Capua"], answer: 0, info: "Inaugurato nell'80 d.C., è il più grande anfiteatro romano del mondo." },
-      { difficulty: 5, category: "Cibo e Cucina", q: "Quale spezia pregiata conferisce il tipico colore giallo dorato al risotto alla milanese?", options: ["Zafferano", "Curcuma", "Paprika", "Curry"], answer: 0, info: "Lo zafferano si ricava dagli stimmi del fiore Crocus sativus." },
-      { difficulty: 5, category: "Spazio e Astronomia", q: "Quale pianeta del Sistema Solare è celebre per il suo spettacolare sistema di anelli?", options: ["Saturno", "Marte", "Mercurio", "Venere"], answer: 0, info: "Gli anelli di Saturno sono composti principalmente da miliardi di frammenti di ghiaccio e roccia." },
-      { difficulty: 5, category: "Medicina e Salute", q: "Quale vitamina viene sintetizzata principalmente dalla pelle grazie all'esposizione solare?", options: ["Vitamina D", "Vitamina C", "Vitamina B12", "Vitamina K"], answer: 0, info: "La vitamina D è fondamentale per l'assorbimento del calcio e la salute delle ossa." },
-
-      // LIVELLO 6
-      { difficulty: 6, category: "Storia e Geografia", q: "In quale anno avvenne lo sbarco dell'uomo sulla Luna con la missione Apollo 11?", options: ["1969", "1965", "1971", "1967"], answer: 0, info: "Il 20 luglio 1969 Neil Armstrong e Buzz Aldrin posarono piede sulla superficie lunare." },
-      { difficulty: 6, category: "Arte e Letteratura", q: "Chi scrisse 'I Promessi Sposi'?", options: ["Alessandro Manzoni", "Dante Alighieri", "Giovanni Boccaccio", "Luigi Pirandello"], answer: 0, info: "L'edizione definitiva ('quarantana') fu pubblicata tra il 1840 e il 1842." },
-      { difficulty: 6, category: "Musica", q: "Chi compose 'Le quattro stagioni'?", options: ["Antonio Vivaldi", "Wolfgang Amadeus Mozart", "Johann Sebastian Bach", "Gioachino Rossini"], answer: 0, info: "I quattro concerti per violino furono pubblicati ad Amsterdam nel 1725." },
-      { difficulty: 6, category: "Curiosità e Misteri", q: "Qual è l'unico mammifero capace di volare attivamente?", options: ["Il pipistrello", "Lo scoiattolo volante", "Il pinguino", "Lo struzzo"], answer: 0, info: "I chirotteri (pipistrelli) sono gli unici mammiferi dotati di vero volo battuto." },
-
-      // LIVELLO 7 (Traguardo Garantito €5.000)
-      { difficulty: 7, category: "Scienza e Natura", q: "Qual è il metallo più abbondante nella crosta terrestre?", options: ["Alluminio", "Ferro", "Rame", "Oro"], answer: 0, info: "L'alluminio rappresenta circa l'8% della massa della crosta terrestre." },
-      { difficulty: 7, category: "Sport", q: "Quante medaglie d'oro olimpiche ha vinto complessivamente il nuotatore Michael Phelps?", options: ["23", "18", "15", "28"], answer: 0, info: "Michael Phelps detiene il record assoluto con 28 medaglie olimpiche totali, di cui 23 d'oro." },
-      { difficulty: 7, category: "Tecnologia e Logica", q: "Quale linguaggio di programmazione prende il nome dal gruppo comico britannico 'Monty Python'?", options: ["Python", "Java", "Ruby", "C++"], answer: 0, info: "Guido van Rossum creò Python alla fine degli anni Ottanta scegliendo il nome in omaggio ai Monty Python." },
-      { difficulty: 7, category: "Film e Serie TV", q: "In quale città è ambientata la serie televisiva 'Breaking Bad'?", options: ["Albuquerque", "Phoenix", "Dallas", "Denver"], answer: 0, info: "La serie creata da Vince Gilligan è ambientata ad Albuquerque, nel Nuovo Messico." },
-
-      // LIVELLO 8
-      { difficulty: 8, category: "Storia e Geografia", q: "Quale stretto separa l'Europa dall'Africa tra Spagna e Marocco?", options: ["Stretto di Gibilterra", "Stretto di Messina", "Stretto dei Dardanelli", "Stretto di Bering"], answer: 0, info: "Nel punto più stretto misura circa 14,3 chilometri." },
-      { difficulty: 8, category: "Architettura e Design", q: "Chi progettò il celebre Museo Guggenheim di Bilbao inaugurato nel 1997?", options: ["Frank Gehry", "Renzo Piano", "Zaha Hadid", "Norman Foster"], answer: 0, info: "Rivestito in titanio, è uno dei simboli dell'architettura decostruttivista." },
-      { difficulty: 8, category: "Cibo e Cucina", q: "Qual è il formaggio erborinato italiano DOP prodotto principalmente tra Piemonte e Lombardia?", options: ["Gorgonzola", "Roquefort", "Stilton", "Castelmagno"], answer: 0, info: "Il Gorgonzola DOP deve il suo nome all'omonima cittadina alle porte di Milano." },
-      { difficulty: 8, category: "Curiosità e Misteri", q: "Quanti fusi orari terrestri attraversa complessivamente la Russia da ovest a est?", options: ["11", "7", "9", "5"], answer: 0, info: "La Russia si estende su 11 fusi orari, da UTC+2 (Kaliningrad) a UTC+12 (Kamčatka)." },
-
-      // LIVELLO 9
-      { difficulty: 9, category: "Arte e Letteratura", q: "Chi dipinse la celebre 'Notte stellata' conservata al MoMA di New York?", options: ["Vincent van Gogh", "Claude Monet", "Pablo Picasso", "Salvador Dalí"], answer: 0, info: "Van Gogh dipinse il quadro nel giugno 1889 durante il soggiorno a Saint-Rémy-de-Provence." },
-      { difficulty: 9, category: "Musica", q: "Quale strumento suonava principalmente il leggendario musicista jazz Miles Davis?", options: ["Tromba", "Sassofono tenore", "Contrabbasso", "Batteria"], answer: 0, info: "Miles Davis fu uno dei più influenti trombettisti e innovatori del jazz del XX secolo." },
-      { difficulty: 9, category: "Storia e Geografia", q: "Quale antico popolo costruì la città di Petra scavata nella roccia nell'attuale Giordania?", options: ["I Nabatei", "I Fenici", "Gli Ittiti", "Gli Assiri"], answer: 0, info: "I Nabatei svilupparono Petra come snodo carovaniero tra il IV secolo a.C. e il I secolo d.C." },
-      { difficulty: 9, category: "Medicina e Salute", q: "Quale parte dell'occhio umano regola la quantità di luce che entra attraverso la pupilla?", options: ["L'iride", "La retina", "Il cristallino", "La cornea"], answer: 0, info: "L'iride è il diaframma muscolare pigmentato che determina anche il colore degli occhi." },
-
-      // LIVELLO 10 (Traguardo Garantito €32.000)
-      { difficulty: 10, category: "Tradizioni e Cultura", q: "Come si chiama il tipico pane intrecciato tradizionale di Ripacandida legato alle festività locali?", options: ["Ruciulatieggh (Ruzzulatiello)", "Pane di Altamura", "Schiacciata", "Piadina"], answer: 0, info: "Il ruciulatieggh è uno dei prodotti da forno tradizionali tramandati nella cultura gastronomica ripacandidese." },
-      { difficulty: 10, category: "Spazio e Astronomia", q: "Quale sonda spaziale della NASA, lanciata nel 1977, è oggi l'oggetto costruito dall'uomo più lontano dalla Terra?", options: ["Voyager 1", "New Horizons", "Pioneer 10", "Cassini"], answer: 0, info: "Voyager 1 ha superato l'eliopausa nel 2012 entrando nello spazio interstellare." },
-      { difficulty: 10, category: "Sport", q: "Chi è l'unico atleta ad aver vinto medaglie d'oro olimpiche sia nei 100 metri piani che nel salto in lungo in quattro edizioni consecutive?", options: ["Carl Lewis", "Jesse Owens", "Usain Bolt", "Bob Beamon"], answer: 0, info: "Carl Lewis vinse l'oro nel salto in lungo a Los Angeles 1984, Seul 1988, Barcellona 1992 e Atlanta 1996." },
-      { difficulty: 10, category: "Arte e Letteratura", q: "Chi è l'autore del romanzo 'Il nome della rosa', ambientato in un'abbazia benedettina nel 1327?", options: ["Umberto Eco", "Italo Calvino", "Primo Levi", "Leonardo Sciascia"], answer: 0, info: "Pubblicato nel 1980, ha per protagonista il francescano Guglielmo da Baskerville." },
-
-      // LIVELLO 11
-      { difficulty: 11, category: "Architettura e Design", q: "Chi progettò la cupola autoportante in muratura di Santa Maria del Fiore a Firenze senza centine tradizionali?", options: ["Filippo Brunelleschi", "Leon Battista Alberti", "Donato Bramante", "Giorgio Vasari"], answer: 0, info: "Brunelleschi utilizzò una doppia calotta con muratura a spina di pesce completata nel 1436." },
-      { difficulty: 11, category: "Medicina e Salute", q: "Quale neurotrasmettitore è maggiormente associato ai circuiti cerebrali della ricompensa e del controllo motorio?", options: ["Dopamina", "Istamina", "Melatonina", "Ossitocina"], answer: 0, info: "La carenza di dopamina nella substantia nigra è correlata al morbo di Parkinson." },
-      { difficulty: 11, category: "Film e Serie TV", q: "Quale regista giapponese diresse 'I sette samurai' nel 1954?", options: ["Akira Kurosawa", "Hayao Miyazaki", "Yasujirō Ozu", "Takeshi Kitano"], answer: 0, info: "Il film ispirò successivamente anche il celebre western americano 'I magnifici sette'." },
-      { difficulty: 11, category: "Cibo e Cucina", q: "Quale composto chimico è responsabile della sensazione di piccantezza nel peperoncino?", options: ["Capsaicina", "Piperina", "Caffeina", "Teobromina"], answer: 0, info: "La capsaicina stimola i recettori del calore (TRPV1) presenti sulle mucose." },
-
-      // LIVELLO 12
-      { difficulty: 12, category: "Tecnologia e Logica", q: "Quale algoritmo di crittografia asimmetrica prende il nome dalle iniziali dei suoi inventori Rivest, Shamir e Adleman?", options: ["RSA", "AES", "SHA-256", "MD5"], answer: 0, info: "Presentato nel 1977, RSA basa la sua sicurezza sulla difficoltà di fattorizzare numeri interi molto grandi." },
-      { difficulty: 12, category: "Curiosità e Misteri", q: "Come si chiama il celebre manoscritto illustrato del XV secolo scritto in un alfabeto tuttora indecifrato?", options: ["Manoscritto Voynich", "Codice Leicester", "Papiro di Ebers", "Libro di Kells"], answer: 0, info: "Conservato alla Beinecke Library di Yale, è datato al radiocarbonio tra il 1404 e il 1438." },
-      { difficulty: 12, category: "Scienza e Natura", q: "Qual è il punto più profondo conosciuto degli oceani terrestri, situato nella Fossa delle Marianne?", options: ["Abisso Challenger", "Fossa di Giava", "Abisso Milwaukee", "Fossa delle Tonga"], answer: 0, info: "L'Abisso Challenger raggiunge una profondità di quasi 11.000 metri sotto il livello del mare." },
-      { difficulty: 12, category: "Musica", q: "Quale opera di Giuseppe Verdi fu commissionata in occasione dell'apertura del canale di Suez e debuttò al Cairo nel 1871?", options: ["Aida", "Nabucco", "La traviata", "Otello"], answer: 0, info: "Aida andò in scena al Teatro Khediviale dell'Opera del Cairo il 24 dicembre 1871." },
-
-      // LIVELLO 13
-      { difficulty: 13, category: "Storia e Geografia", q: "Quale trattato del 1648 pose fine alla Guerra dei Trent'anni in Europa?", options: ["Pace di Westfalia", "Trattato di Utrecht", "Pace di Augusta", "Congresso di Vienna"], answer: 0, info: "La Pace di Westfalia inaugurò il moderno concetto di sovranità statale europea." },
-      { difficulty: 13, category: "Spazio e Astronomia", q: "Come si chiama il confine attorno a un buco nero oltre il quale nemmeno la luce può sfuggire?", options: ["Orizzonte degli eventi", "Sfera di Dyson", "Limite di Roche", "Nube di Oort"], answer: 0, info: "Il raggio dell'orizzonte degli eventi per un buco nero non rotante è detto raggio di Schwarzschild." },
-      { difficulty: 13, category: "Sport", q: "Quale tennista svedese vinse cinque titoli consecutivi a Wimbledon tra il 1976 e il 1980?", options: ["Björn Borg", "Stefan Edberg", "Mats Wilander", "Boris Becker"], answer: 0, info: "La finale del 1980 contro John McEnroe è considerata una delle partite più leggendarie della storia del tennis." },
-      { difficulty: 13, category: "Arte e Letteratura", q: "Chi scolpì l'estasi di Santa Teresa d'Avila nella Cappella Cornaro a Roma?", options: ["Gian Lorenzo Bernini", "Antonio Canova", "Donatello", "Benvenuto Cellini"], answer: 0, info: "Realizzata tra il 1647 e il 1652 nella chiesa di Santa Maria della Vittoria, è un capolavoro del Barocco." },
-
-      // LIVELLO 14
-      { difficulty: 14, category: "Medicina e Salute", q: "Quale proteina presente nei globuli rossi lega l'ossigeno nei polmoni per trasportarlo ai tessuti?", options: ["Emoglobina", "Insulina", "Cheratina", "Fibrinogeno"], answer: 0, info: "Ogni molecola di emoglobina contiene quattro gruppi eme con atomi di ferro in grado di legare ossigeno." },
-      { difficulty: 14, category: "Architettura e Design", q: "Quale scuola tedesca d'arte, design e architettura fu fondata da Walter Gropius a Weimar nel 1919?", options: ["Bauhaus", "De Stijl", "Art Nouveau", "Costruttivismo"], answer: 0, info: "Il Bauhaus rivoluzionò il design industriale e l'architettura moderna unendo arte e tecnica." },
-      { difficulty: 14, category: "Film e Serie TV", q: "Quale pellicola muta tedesca del 1927, diretta da Fritz Lang, è considerata il capostipite del cinema di fantascienza distopico?", options: ["Metropolis", "Nosferatu", "Il gabinetto del dottor Caligari", "M - Il mostro di Düsseldorf"], answer: 0, info: "Metropolis fu il primo film inserito nel registro Memoria del Mondo dell'UNESCO." },
-      { difficulty: 14, category: "Tradizioni e Cultura", q: "Quale storico convento francescano di Ripacandida ospita oggi un giardino storico con alberi monumentali tra cui un pino d'Aleppo secolare?", options: ["Convento di San Francesco", "Badia di Monticchio", "Certosa di Padula", "Abbazia di Venosa"], answer: 0, info: "Il Giardino Storico San Francesco rappresenta un importante polmone verde e luogo di memoria storica a Ripacandida." },
-
-      // LIVELLO 15 (Domanda Finale da €1.000.000)
-      { difficulty: 15, category: "Scienza e Natura", q: "Quale costante fisica fondamentale collega l'energia di un fotone alla sua frequenza nella meccanica quantistica?", options: ["Costante di Planck", "Costante di Avogadro", "Costante di Boltzmann", "Costante di Hubble"], answer: 0, info: "Introdotta da Max Planck nel 1900 (E = h·ν), segna la nascita della fisica quantistica." },
-      { difficulty: 15, category: "Storia e Geografia", q: "Quale imperatore romano emanò nel 212 d.C. la Constitutio Antoniniana concedendo la cittadinanza a quasi tutti gli abitanti liberi dell'Impero?", options: ["Caracalla", "Settimio Severo", "Diocleziano", "Traiano"], answer: 0, info: "L'editto di Caracalla estese la cittadinanza romana per ragioni fiscali, giuridiche e di integrazione." },
-      { difficulty: 15, category: "Curiosità e Misteri", q: "Quale antico meccanismo greco rinvenuto nel 1901 al largo di un'isola egea calcolava eclissi e posizioni astronomiche?", options: ["Macchina di Anticitera", "Astrolabio di Ipazia", "Sfera di Archimede", "Orologio di Ctesibio"], answer: 0, info: "Datato intorno al II secolo a.C., è considerato il più antico calcolatore meccanico a ingranaggi conosciuto." },
-      { difficulty: 15, category: "Musica", q: "Quante sinfonie completate compose Ludwig van Beethoven nel corso della sua vita?", options: ["9", "7", "12", "10"], answer: 0, info: "La Nona Sinfonia in re minore op. 125 (1824) include il celebre 'Inno alla gioia' su testo di Schiller." }
-    ];
-
-    // =========================================================
-    // 4. GENERATORE PROCEDURALE COMBINATORIO (CENTINAIA DI QUIZ UNICI)
-    // =========================================================
-    function generateProceduralQuestions() {
-      const generated = [];
-
-      // A) Poche domande di logica/matematica ben calibrate (niente invasione di calcoli!)
-      const logicPool = [
-        { difficulty: 2, category: "Tecnologia e Logica", q: "Quanti bit compongono esattamente 1 byte in informatica?", options: ["8 bit", "4 bit", "16 bit", "10 bit"], answer: 0, info: "Un byte è composto da 8 bit e può rappresentare 256 valori distinti." },
-        { difficulty: 4, category: "Tecnologia e Logica", q: "Quale numero completa la sequenza logica: 2, 4, 8, 16, ...?", options: ["32", "24", "30", "18"], answer: 0, info: "Ogni numero della serie raddoppia rispetto al precedente (potenze di 2)." },
-        { difficulty: 5, category: "Tecnologia e Logica", q: "Cosa significa l'acronimo 'CPU' in un computer?", options: ["Central Processing Unit", "Computer Personal Unit", "Central Power Utility", "Control Program Unit"], answer: 0, info: "La CPU è l'unità centrale di elaborazione che esegue le istruzioni dei programmi." },
-        { difficulty: 6, category: "Tecnologia e Logica", q: "Quale numero corrisponde al numero romano 'XLII'?", options: ["42", "62", "52", "32"], answer: 0, info: "X prima di L sottrae 10 a 50 (40), più II (2) = 42." },
-        { difficulty: 8, category: "Tecnologia e Logica", q: "Quale tasto rapido su Windows permette di annullare l'ultima operazione eseguita?", options: ["Ctrl + Z", "Ctrl + Y", "Ctrl + X", "Alt + F4"], answer: 0, info: "La combinazione Ctrl + Z (Cmd + Z su Mac) corrisponde al comando Annulla (Undo)." },
-        { difficulty: 9, category: "Tecnologia e Logica", q: "In informatica binaria, quanto vale 2 elevato alla 10ª potenza (2^10)?", options: ["1024", "512", "2048", "1000"], answer: 0, info: "2^10 = 1024, base storica del kilobyte binario (KiB)." },
-        { difficulty: 11, category: "Tecnologia e Logica", q: "Quale protocollo garantisce la trasmissione cifrata e sicura delle pagine web?", options: ["HTTPS", "HTTP", "FTP", "SMTP"], answer: 0, info: "HTTPS utilizza TLS/SSL per crittografare i dati scambiati tra browser e server." },
-        { difficulty: 13, category: "Tecnologia e Logica", q: "Chi progettò la 'Macchina Analitica' nell'Ottocento, considerata l'antenata dei computer moderni?", options: ["Charles Babbage", "Alan Turing", "John von Neumann", "Blaise Pascal"], answer: 0, info: "Charles Babbage ideò la Macchina Analitica con l'aiuto fondamentale di Ada Lovelace." },
-        { difficulty: 14, category: "Tecnologia e Logica", q: "Quale principio afferma che in un insieme di n+1 oggetti distribuiti in n cassetti almeno un cassetto contiene 2 oggetti?", options: ["Principio dei cassetti di Dirichlet", "Teorema di Bayes", "Paradosso di Zenone", "Teorema di Gödel"], answer: 0, info: "Il principio dei cassetti (o della piccionaia) fu formulato da Peter Gustav Lejeune Dirichlet nel 1834." },
-        { difficulty: 15, category: "Tecnologia e Logica", q: "Quale problema fondamentale dell'informatica teorica chiede se ogni problema la cui soluzione è verificabile rapidamente sia anche risolvibile rapidamente?", options: ["Problema P contro NP", "Problema della fermata", "Congettura di Poincaré", "Ipotesi di Riemann"], answer: 0, info: "P vs NP è uno dei sette Problemi per il Millennio dell'Istituto Matematico Clay." }
-      ];
-      generated.push(...logicPool);
-
-      // B) Atlante Mondiale (Capitali & Continenti calibrati 2..14)
-      const worldCapitals = [
-        { diff: 2, country: "Germania", capital: "Berlino", wrong: ["Monaco di Baviera", "Amburgo", "Francoforte"] },
-        { diff: 2, country: "Regno Unito", capital: "Londra", wrong: ["Manchester", "Liverpool", "Edimburgo"] },
-        { diff: 3, country: "Grecia", capital: "Atene", wrong: ["Salonicco", "Patrasso", "Corinto"] },
-        { diff: 3, country: "Giappone", capital: "Tokyo", wrong: ["Kyoto", "Osaka", "Hiroshima"] },
-        { diff: 4, country: "Egitto", capital: "Il Cairo", wrong: ["Alessandria", "Luxor", "Giza"] },
-        { diff: 4, country: "Argentina", capital: "Buenos Aires", wrong: ["Córdoba", "Rosario", "Mendoza"] },
-        { diff: 5, country: "Norvegia", capital: "Oslo", wrong: ["Bergen", "Trondheim", "Stavanger"] },
-        { diff: 5, country: "Svezia", capital: "Stoccolma", wrong: ["Göteborg", "Malmö", "Uppsala"] },
-        { diff: 6, country: "Finlandia", capital: "Helsinki", wrong: ["Tampere", "Turku", "Oulu"] },
-        { diff: 6, country: "Polonia", capital: "Varsavia", wrong: ["Cracovia", "Danzica", "Breslavia"] },
-        { diff: 7, country: "Brasile", capital: "Brasilia", wrong: ["Rio de Janeiro", "San Paolo", "Salvador"] },
-        { diff: 7, country: "Corea del Sud", capital: "Seul", wrong: ["Busan", "Incheon", "Daegu"] },
-        { diff: 8, country: "Svizzera", capital: "Berna", wrong: ["Zurigo", "Ginevra", "Basilea"] },
-        { diff: 8, country: "Turchia", capital: "Ankara", wrong: ["Istanbul", "Smirne", "Adalia"] },
-        { diff: 9, country: "Marocco", capital: "Rabat", wrong: ["Casablanca", "Marrakech", "Fès"] },
-        { diff: 9, country: "Sudafrica", capital: "Pretoria", wrong: ["Johannesburg", "Durban", "Port Elizabeth"] },
-        { diff: 10, country: "Nuova Zelanda", capital: "Wellington", wrong: ["Auckland", "Christchurch", "Hamilton"] },
-        { diff: 10, country: "Cile", capital: "Santiago del Cile", wrong: ["Valparaíso", "Concepción", "Antofagasta"] },
-        { diff: 11, country: "Islanda", capital: "Reykjavík", wrong: ["Akureyri", "Kópavogur", "Hafnarfjörður"] },
-        { diff: 12, country: "Vietnam", capital: "Hanoi", wrong: ["Ho Chi Minh", "Da Nang", "Hué"] },
-        { diff: 13, country: "Mongolia", capital: "Ulan Bator", wrong: ["Erdenet", "Darkhan", "Choibalsan"] },
-        { diff: 14, country: "Bhutan", capital: "Thimphu", wrong: ["Paro", "Punakha", "Phuntsholing"] }
+      // 1. Scoperte & Invenzioni (Storia e Geografia / Tecnologia e Logica / Scienza e Natura)
+      const inventions = [
+        { diff: 3, cat: "Tecnologia e Logica", item: "il telefono", who: "Antonio Meucci", year: "1871", wWho: ["Guglielmo Marconi", "Thomas Edison", "Nikola Tesla"], wYear: ["1895", "1903", "1844"] },
+        { diff: 5, cat: "Tecnologia e Logica", item: "la radio e la telegrafia senza fili", who: "Guglielmo Marconi", year: "1895", wWho: ["Alessandro Volta", "Enrico Fermi", "Galileo Galilei"], wYear: ["1876", "1912", "1924"] },
+        { diff: 6, cat: "Scienza e Natura", item: "la pila elettrica", who: "Alessandro Volta", year: "1799", wWho: ["Luigi Galvani", "André-Marie Ampère", "Michael Faraday"], wYear: ["1821", "1775", "1850"] },
+        { diff: 8, cat: "Scienza e Natura", item: "la radioattività naturale", who: "Henri Becquerel", year: "1896", wWho: ["Ernest Rutherford", "Niels Bohr", "Max Planck"], wYear: ["1911", "1879", "1922"] },
+        { diff: 10, cat: "Medicina e Salute", item: "il vaccino contro il vaiolo", who: "Edward Jenner", year: "1796", wWho: ["Louis Pasteur", "Robert Koch", "Alexander Fleming"], wYear: ["1854", "1885", "1760"] },
+        { diff: 12, cat: "Spazio e Astronomia", item: "le leggi sul moto planetario", who: "Giovanni Keplero", year: "1609", wWho: ["Niccolò Copernico", "Tycho Brahe", "Edmond Halley"], wYear: ["1543", "1687", "1582"] },
+        { diff: 14, cat: "Scienza e Natura", item: "la struttura a doppia elica del DNA (con Watson e Crick)", who: "Rosalind Franklin", year: "1953", wWho: ["Marie Curie", "Rita Levi-Montalcini", "Barbara McClintock"], wYear: ["1928", "1969", "1944"] }
       ];
 
-      worldCapitals.forEach((g) => {
-        generated.push({
+      inventions.forEach((inv, idx) => {
+        if ((epochSeed + idx) % 2 === 1) {
+          fresh.push({
+            difficulty: inv.diff,
+            category: inv.cat,
+            q: `[Ed. ${epochSeed}] Chi legò il proprio nome all'invenzione o scoperta riguardante ${inv.item}?`,
+            options: [inv.who, ...inv.wWho],
+            answer: 0,
+            info: `${inv.who} fu protagonista di questa storica tappa nel ${inv.year}.`
+          });
+        } else {
+          fresh.push({
+            difficulty: Math.min(15, inv.diff + 1),
+            category: inv.cat,
+            q: `[Ed. ${epochSeed}] In quale anno ${inv.who} presentò o sviluppò ${inv.item}?`,
+            options: [inv.year, ...inv.wYear],
+            answer: 0,
+            info: `La data storica di riferimento per ${inv.item} (${inv.who}) è il ${inv.year}.`
+          });
+        }
+      });
+
+      // 2. Geografia Relazionale (Continente / Valuta / Catena montuosa / Mare)
+      const geoMatrix = [
+        { diff: 2, country: "Giappone", currency: "Yen", region: "Asia orientale", wCurr: ["Won", "Yuan", "Baht"], wReg: ["Sud-est asiatico", "Oceania", "Asia centrale"] },
+        { diff: 4, country: "Brasile", currency: "Real brasiliano", region: "America meridionale", wCurr: ["Peso", "Sol", "Bolívar"], wReg: ["America centrale", "Caraibi", "Africa australe"] },
+        { diff: 6, country: "Svizzera", currency: "Franco svizzero", region: "Europa centrale", wCurr: ["Euro", "Corona", "Fiorino"], wReg: ["Scandinavia", "Balcani", "Europa orientale"] },
+        { diff: 8, country: "Sudafrica", currency: "Rand sudafricano", region: "Africa australe", wCurr: ["Scellino", "Naira", "Dirham"], wReg: ["Corno d'Africa", "Maghreb", "Africa occidentale"] },
+        { diff: 11, country: "Corea del Sud", currency: "Won sudcoreano", region: "Penisola coreana", wCurr: ["Yen", "Ringgit", "Rupia"], wReg: ["Indocina", "Arcipelago malese", "Siberia"] },
+        { diff: 13, country: "Svezia", currency: "Corona svedese", region: "Penisola scandinava", wCurr: ["Euro", "Franco", "Złoty"], wReg: ["Penisola iberica", "Penisola balcanica", "Regno Unito"] }
+      ];
+
+      geoMatrix.forEach((g, idx) => {
+        const mode = (epochSeed + idx) % 2;
+        fresh.push({
           difficulty: g.diff,
           category: "Storia e Geografia",
-          q: `Qual è la capitale ufficiale di questo Paese: ${g.country}?`,
-          options: [g.capital, ...g.wrong],
+          q: mode === 0
+            ? `[Ed. ${epochSeed}] Qual è la valuta ufficiale adottata in ${g.country}?`
+            : `[Ed. ${epochSeed}] In quale area geografica si trova principalmente ${g.country}?`,
+          options: mode === 0 ? [g.currency, ...g.wCurr] : [g.region, ...g.wReg],
           answer: 0,
-          info: `${g.capital} è la capitale ufficiale di ${g.country}.`
+          info: `${g.country} si trova nella regione ${g.region} e utilizza come valuta ufficiale: ${g.currency}.`
         });
       });
 
-      // C) Tavola Periodica & Elementi Chimici (Livelli 4..15)
-      const chemElements = [
-        { diff: 4, sym: "O", name: "Ossigeno", wrong: ["Oro", "Osmio", "Oganesson"] },
-        { diff: 4, sym: "Fe", name: "Ferro", wrong: ["Fluoro", "Fosforo", "Fermio"] },
-        { diff: 5, sym: "Na", name: "Sodio", wrong: ["Azoto", "Nichel", "Neon"] },
-        { diff: 6, sym: "K", name: "Potassio", wrong: ["Kripton", "Calcio", "Cobalto"] },
-        { diff: 7, sym: "Ag", name: "Argento", wrong: ["Oro", "Alluminio", "Argon"] },
-        { diff: 8, sym: "Cu", name: "Rame", wrong: ["Carbonio", "Curio", "Cromo"] },
-        { diff: 9, sym: "Pb", name: "Piombo", wrong: ["Platino", "Palladio", "Plutonio"] },
-        { diff: 10, sym: "Hg", name: "Mercurio", wrong: ["Magnesio", "Manganese", "Molibdeno"] },
-        { diff: 11, sym: "Sn", name: "Stagno", wrong: ["Stronzio", "Selenio", "Silicio"] },
-        { diff: 13, sym: "W", name: "Tungsteno", wrong: ["Vanadio", "Titanio", "Torio"] },
-        { diff: 15, sym: "Sb", name: "Antimonio", wrong: ["Samario", "Scandio", "Stronzio"] }
+      // 3. Cinema, Sport, Musica, Cucina, Medicina, Curiosità combinatorie per ogni ciclo
+      const dynamicRotations = [
+        { diff: 3, cat: "Sport", q: `[Ed. ${epochSeed}] Quanti punti si assegnano per una vittoria nei gironi dei Mondiali di calcio FIFA?`, options: ["3 punti", "2 punti", "1 punto", "4 punti"], answer: 0, info: "Dal Mondiale USA 1994 la vittoria assegna 3 punti e il pareggio 1 punto." },
+        { diff: 5, cat: "Film e Serie TV", q: `[Ed. ${epochSeed}] Quale statuetta d'oro viene assegnata ogni anno a Los Angeles dall'Academy of Motion Picture Arts and Sciences?`, options: ["Premio Oscar", "Leone d'Oro", "Palma d'Oro", "Orso d'Oro"], answer: 0, info: "Gli Academy Awards (Oscar) vengono assegnati dal 1929." },
+        { diff: 7, cat: "Medicina e Salute", q: `[Ed. ${epochSeed}] Quale valore medio di pressione arteriosa sistolica/diastolica è considerato ottimale nell'adulto a riposo?`, options: ["120 / 80 mmHg", "160 / 110 mmHg", "85 / 50 mmHg", "190 / 120 mmHg"], answer: 0, info: "Valori intorno a 120 mmHg (massima) e 80 mmHg (minima) rappresentano il riferimento fisiologico." },
+        { diff: 9, cat: "Cibo e Cucina", q: `[Ed. ${epochSeed}] Quale formato di pasta corta rigata prende il nome dalle penne d'oca usate un tempo per scrivere?`, options: ["Penne rigate", "Fusilli", "Farfalle", "Orecchiette"], answer: 0, info: "Il taglio diagonale alle estremità imita il pennino delle antiche penne d'oca." },
+        { diff: 10, cat: "Musica", q: `[Ed. ${epochSeed}] Quanti semitoni compongono un'ottava nella scala temperata occidentale?`, options: ["12 semitoni", "7 semitoni", "8 semitoni", "10 semitoni"], answer: 0, info: "Un'ottava temperata è suddivisa in 12 semitoni uguali." },
+        { diff: 12, cat: "Architettura e Design", q: `[Ed. ${epochSeed}] Quale ordine architettonico greco classico è riconoscibile dai capitelli decorati con foglie d'acanto?`, options: ["Ordine corinzio", "Ordine dorico", "Ordine ionico", "Ordine tuscanico"], answer: 0, info: "Il capitello corinzio è il più elaborato dei tre ordini classici greci." },
+        { diff: 14, cat: "Curiosità e Misteri", q: `[Ed. ${epochSeed}] Quale fenomeno ottico atmosferico crea l'illusione di pozze d'acqua sull'asfalto rovente in estate?`, options: ["Miraggio inferiore", "Aurora boreale", "Spettro di Brocken", "Parelio"], answer: 0, info: "La rifrazione della luce attraverso strati d'aria a diversa temperatura vicino al suolo curva i raggi luminosi verso l'alto." },
+        { diff: 15, cat: "Spazio e Astronomia", q: `[Ed. ${epochSeed}] Quale punto di equilibrio gravitazionale a circa 1,5 milioni di km dalla Terra ospita il telescopio spaziale James Webb?`, options: ["Punto di Lagrange L2", "Punto di Lagrange L1", "Orbita geostazionaria", "Fascia di Van Allen"], answer: 0, info: "Nel punto L2 Sole-Terra il James Webb mantiene schermo solare e strumenti sempre protetti." }
       ];
 
-      chemElements.forEach((el) => {
-        generated.push({
-          difficulty: el.diff,
-          category: "Scienza e Natura",
-          q: `Quale elemento chimico corrisponde al simbolo "${el.sym}" nella tavola periodica?`,
-          options: [el.name, ...el.wrong],
-          answer: 0,
-          info: `Il simbolo chimico ${el.sym} identifica l'elemento ${el.name}.`
-        });
-      });
-
-      // D) Ampio archivio tematico dedicato affinché ogni tema abbia almeno 15+ domande pertinenti
-      const extraThemedBank = [
-        // SPORT (copertura completa 1..15)
-        { difficulty: 1, category: "Sport", q: "Quanti tempi regolamentari si giocano in una partita di basket FIBA?", options: ["4 quarti", "2 tempi", "3 periodi", "5 set"], answer: 0, info: "Nel basket FIBA si disputano 4 quarti da 10 minuti ciascuno." },
-        { difficulty: 2, category: "Sport", q: "Di che colore è la maglia del leader della classifica generale al Giro d'Italia?", options: ["Rosa", "Gialla", "Rossa", "Azzurra"], answer: 0, info: "La Maglia Rosa richiama il colore delle pagine de La Gazzetta dello Sport." },
-        { difficulty: 3, category: "Sport", q: "Quanti giocatori per squadra sono in campo contemporaneamente nella pallavolo?", options: ["6", "5", "7", "8"], answer: 0, info: "Ogni squadra di pallavolo schiera 6 giocatori in campo divisi su due linee." },
-        { difficulty: 5, category: "Sport", q: "In quale paese si disputa ogni anno il torneo di tennis del Roland Garros?", options: ["Francia", "Inghilterra", "Australia", "Stati Uniti"], answer: 0, info: "Il Roland Garros si gioca sui campi in terra battuta di Parigi." },
-        { difficulty: 6, category: "Sport", q: "Quale nazione ha vinto il Campionato Mondiale di calcio nel 2006?", options: ["Italia", "Francia", "Brasile", "Germania"], answer: 0, info: "L'Italia vinse il suo quarto titolo mondiale battendo la Francia ai rigori a Berlino." },
-        { difficulty: 8, category: "Sport", q: "Quale ciclista italiano vinse sia il Giro d'Italia che il Tour de France nello stesso anno nel 1998?", options: ["Marco Pantani", "Fausto Coppi", "Gino Bartali", "Vincenzo Nibali"], answer: 0, info: "Nel 1998 Marco Pantani realizzò la storica doppietta Giro-Tour." },
-        { difficulty: 9, category: "Sport", q: "Quanti punti vale una meta nel rugby a 15?", options: ["5 punti", "3 punti", "7 punti", "4 punti"], answer: 0, info: "La meta vale 5 punti, a cui se ne possono aggiungere 2 con il calcio di trasformazione." },
-        { difficulty: 11, category: "Sport", q: "Quale pilota di Formula 1 ha conquistato 7 titoli mondiali correndo per Benetton e Ferrari?", options: ["Michael Schumacher", "Ayrton Senna", "Niki Lauda", "Alain Prost"], answer: 0, info: "Schumacher vinse due titoli con la Benetton (1994-1995) e cinque consecutivi con la Ferrari (2000-2004)." },
-        { difficulty: 12, category: "Sport", q: "In quale città si sono svolti i Giochi Olimpici estivi del 1960?", options: ["Roma", "Tokyo", "Monaco di Baviera", "Città del Messico"], answer: 0, info: "Le Olimpiadi di Roma 1960 furono le prime trasmesse in diretta televisiva mondiale." },
-        { difficulty: 14, category: "Sport", q: "Quale saltatore in alto italiano conquistò la medaglia d'oro alle Olimpiadi di Tokyo 2020 ex aequo con Mutaz Essa Barshim?", options: ["Gianmarco Tamberi", "Marco Fassinotti", "Stefano Sottile", "Marcello Benvenuti"], answer: 0, info: "Tamberi e Barshim decisero di condividere la medaglia d'oro dopo aver superato entrambi 2,37 m." },
-        { difficulty: 15, category: "Sport", q: "Chi detiene il record mondiale maschile nel salto con l'asta superando i 6,26 metri?", options: ["Armand Duplantis", "Serhij Bubka", "Renaud Lavillenie", "Thiago Braz"], answer: 0, info: "Lo svedese Armand 'Mondo' Duplantis ha migliorato più volte il primato mondiale dell'asta." },
-
-        // FILM E SERIE TV (copertura completa 1..15)
-        { difficulty: 1, category: "Film e Serie TV", q: "Come si chiama il giovane mago protagonista della saga scritta da J.K. Rowling?", options: ["Harry Potter", "Frodo Baggins", "Percy Jackson", "Luke Skywalker"], answer: 0, info: "La saga cinematografica di Harry Potter conta otto film usciti tra il 2001 e il 2011." },
-        { difficulty: 2, category: "Film e Serie TV", q: "Di che colore è la pillola che Neo sceglie in 'Matrix' per scoprire la verità?", options: ["Rossa", "Blu", "Verde", "Gialla"], answer: 0, info: "Morpheus offre a Neo la pillola blu per restare nell'illusione o quella rossa per conoscere la verità." },
-        { difficulty: 3, category: "Film e Serie TV", q: "Quale celebre film d'animazione Disney ha come protagonista il leoncino Simba?", options: ["Il Re Leone", "Il Libro della Giungla", "Tarzan", "Madagascar"], answer: 0, info: "Uscito nel 1994, Il Re Leone vinse due premi Oscar per la colonna sonora." },
-        { difficulty: 5, category: "Film e Serie TV", q: "Chi interpreta il personaggio di Tony Stark / Iron Man nel Marvel Cinematic Universe?", options: ["Robert Downey Jr.", "Chris Evans", "Chris Hemsworth", "Mark Ruffalo"], answer: 0, info: "Robert Downey Jr. ha inaugurato il MCU con il primo film di Iron Man nel 2008." },
-        { difficulty: 6, category: "Film e Serie TV", q: "Quale serie televisiva spagnola ha per protagonisti rapinatori con tute rosse e maschere di Dalí?", options: ["La casa di carta", "Élite", "Vis a vis", "Il tempo delle mele"], answer: 0, info: "Creata da Álex Pina, vede 'Il Professore' guidare il colpo alla Zecca di Stato di Madrid." },
-        { difficulty: 8, category: "Film e Serie TV", q: "Chi ha diretto la trilogia cinematografica de 'Il Signore degli Anelli'?", options: ["Peter Jackson", "Steven Spielberg", "Ridley Scott", "George Lucas"], answer: 0, info: "Girata interamente in Nuova Zelanda, la trilogia ha vinto complessivamente 17 premi Oscar." },
-        { difficulty: 9, category: "Film e Serie TV", q: "Come si chiama il continente immaginario in cui è ambientata gran parte della serie 'Il Trono di Spade'?", options: ["Westeros", "Terra di Mezzo", "Narnia", "Pandora"], answer: 0, info: "Westeros (Continente Occidentale) ospita i Sette Regni nella saga creata da George R.R. Martin." },
-        { difficulty: 10, category: "Film e Serie TV", q: "Quale regista ha diretto 'Pulp Fiction' nel 1994?", options: ["Quentin Tarantino", "Martin Scorsese", "Francis Ford Coppola", "David Fincher"], answer: 0, info: "Pulp Fiction vinse la Palma d'Oro a Cannes e l'Oscar per la migliore sceneggiatura originale." },
-        { difficulty: 12, category: "Film e Serie TV", q: "Quale film di Federico Fellini del 1960 contiene la celebre scena nella Fontana di Trevi?", options: ["La dolce vita", "8½", "Amarcord", "La strada"], answer: 0, info: "Interpretata da Marcello Mastroianni e Anita Ekberg, è una delle scene più iconiche del cinema." },
-        { difficulty: 13, category: "Film e Serie TV", q: "In quale serie sci-fi Netflix un gruppo di ragazzi affronta il 'Sottosopra' nella cittadina di Hawkins?", options: ["Stranger Things", "Dark", "Black Mirror", "The OA"], answer: 0, info: "Ambientata negli anni Ottanta nell'Indiana, è stata creata dai fratelli Duffer." },
-        { difficulty: 15, category: "Film e Serie TV", q: "Quale regista russo diresse nel 1925 'La corazzata Potëmkin', pietra miliare del montaggio cinematografico?", options: ["Sergej Ėjzenštejn", "Andrej Tarkovskij", "Dziga Vertov", "Vsevolod Pudovkin"], answer: 0, info: "La celebre sequenza della scalinata di Odessa ha influenzato generazioni di registi." },
-
-        // MEDICINA E SALUTE (copertura completa 1..15)
-        { difficulty: 1, category: "Medicina e Salute", q: "Quanti denti ha normalmente una dentatura umana adulta completa?", options: ["32", "28", "20", "36"], answer: 0, info: "La dentatura permanente adulta comprende 32 denti, inclusi i quattro denti del giudizio." },
-        { difficulty: 3, category: "Medicina e Salute", q: "Quale gruppo sanguigno è definito 'donatore universale' di globuli rossi?", options: ["0 negativo (0-)", "AB positivo (AB+)", "A positivo (A+)", "B negativo (B-)"], answer: 0, info: "Il gruppo 0- è privo degli antigeni A, B e Rh sui globuli rossi." },
-        { difficulty: 4, category: "Medicina e Salute", q: "Quale organo del corpo umano produce la bile, utile per la digestione dei grassi?", options: ["Il fegato", "Lo stomaco", "Il rene", "Il polmone"], answer: 0, info: "La bile viene prodotta dal fegato e accumulata nella cistifellea." },
-        { difficulty: 6, category: "Medicina e Salute", q: "Quale ormone prodotto dal pancreas regola i livelli di glucosio nel sangue?", options: ["Insulina", "Adrenalina", "Tiroxina", "Cortisolo"], answer: 0, info: "L'insulina favorisce l'ingresso del glucosio nelle cellule abbassando la glicemia." },
-        { difficulty: 7, category: "Medicina e Salute", q: "Quale scienziato scozzese scoprì la penicillina nel 1928?", options: ["Alexander Fleming", "Louis Pasteur", "Robert Koch", "Edward Jenner"], answer: 0, info: "Fleming osservò l'azione antibatterica della muffa Penicillium notatum in una capsula di Petri." },
-        { difficulty: 8, category: "Medicina e Salute", q: "Qual è l'osso più piccolo del corpo umano, situato nell'orecchio medio?", options: ["La staffa", "Il martello", "L'incudine", "La falange"], answer: 0, info: "La staffa misura appena circa 2,5-3 millimetri di lunghezza." },
-        { difficulty: 10, category: "Medicina e Salute", q: "Qual è l'osso più lungo e robusto del corpo umano?", options: ["Femore", "Omero", "Tibia", "Radio"], answer: 0, info: "Il femore costituisce lo scheletro della coscia e sostiene gran parte del peso corporeo." },
-        { difficulty: 12, category: "Medicina e Salute", q: "Come si chiama la membrana sierosa che avvolge e protegge i polmoni?", options: ["Pleura", "Pericardio", "Peritoneo", "Meninge"], answer: 0, info: "La pleura è composta da due foglietti tra cui scorre il liquido pleurico." },
-        { difficulty: 13, category: "Medicina e Salute", q: "Quale vitamina è nota anche come acido ascorbico?", options: ["Vitamina C", "Vitamina A", "Vitamina E", "Vitamina B1"], answer: 0, info: "La vitamina C è un potente antiossidante indispensabile per la sintesi del collagene." },
-        { difficulty: 15, category: "Medicina e Salute", q: "Quale medico inglese descrisse per primo nel 1628 la circolazione sistemica del sangue pompato dal cuore?", options: ["William Harvey", "Andreas Vesalius", "Galeno", "Joseph Lister"], answer: 0, info: "Nel trattato 'De Motu Cordis', Harvey dimostrò il funzionamento della circolazione sanguigna." },
-
-        // CURIOSITÀ E MISTERI, CIBO, SPAZIO, ARCHITETTURA, MUSICA, TRADIZIONI
-        { difficulty: 1, category: "Cibo e Cucina", q: "Quale cereale è la base del risotto tradizionale italiano?", options: ["Riso", "Orzo", "Farro", "Mais"], answer: 0, info: "Varietà come Carnaroli, Arborio e Vialone Nano sono ideali per il risotto." },
-        { difficulty: 2, category: "Curiosità e Misteri", q: "Quale animale simbolo dell'Australia si nutre quasi esclusivamente di foglie di eucalipto?", options: ["Il koala", "Il canguro", "Il vombato", "L'ornitorinco"], answer: 0, info: "Il koala dorme fino a 18-20 ore al giorno per risparmiare energia." },
-        { difficulty: 4, category: "Spazio e Astronomia", q: "Qual è il pianeta più grande del nostro Sistema Solare?", options: ["Giove", "Saturno", "Nettuno", "Urano"], answer: 0, info: "Giove ha una massa oltre due volte superiore a quella di tutti gli altri pianeti messi insieme." },
-        { difficulty: 5, category: "Musica", q: "Quanti tasti ha un pianoforte moderno standard da concerto?", options: ["88", "76", "61", "96"], answer: 0, info: "Un pianoforte standard possiede 52 tasti bianchi e 36 tasti neri (88 in totale)." },
-        { difficulty: 6, category: "Architettura e Design", q: "In quale città italiana si trova la celebre Torre Pendente di Piazza dei Miracoli?", options: ["Pisa", "Lucca", "Siena", "Bologna"], answer: 0, info: "La Torre di Pisa fu iniziata nel 1173 e deve la sua inclinazione al cedimento del terreno." },
-        { difficulty: 7, category: "Curiosità e Misteri", q: "Quale animale ha tre cuori e sangue di colore blu-azzurro ricco di rame?", options: ["Il polpo", "Lo squalo bianco", "La balenottera azzurra", "Il coccodrillo"], answer: 0, info: "Il polpo usa emocianina (a base di rame) anziché emoglobina per trasportare ossigeno." },
-        { difficulty: 11, category: "Spazio e Astronomia", q: "Chi fu il primo essere umano a viaggiare nello spazio nel 1961 a bordo della Vostok 1?", options: ["Jurij Gagarin", "Neil Armstrong", "Buzz Aldrin", "Alan Shepard"], answer: 0, info: "Il 12 aprile 1961 Jurij Gagarin completò un'orbita attorno alla Terra in 108 minuti." },
-        { difficulty: 12, category: "Arte e Letteratura", q: "Quale poeta italiano scrisse 'L'infinito' nel 1819 a Recanati?", options: ["Giacomo Leopardi", "Ugo Foscolo", "Alessandro Manzoni", "Giovanni Pascoli"], answer: 0, info: "Composto sul colle Tabor a Recanati, è uno dei vertici della lirica italiana." },
-        { difficulty: 13, category: "Cibo e Cucina", q: "Quale vitigno autoctono è alla base del celebre vino rosso DOCG prodotto sulle pendici del Monte Vulture?", options: ["Aglianico", "Primitivo", "Negroamaro", "Sangiovese"], answer: 0, info: "L'Aglianico del Vulture è uno dei grandi vini rossi strutturati del Mezzogiorno d'Italia." },
-        { difficulty: 14, category: "Curiosità e Misteri", q: "Quale isoletta vulcanica del Pacifico è celebre per le centinaia di statue monolitiche chiamate Moai?", options: ["Isola di Pasqua (Rapa Nui)", "Isola di Pitcairn", "Isola di Guam", "Isola di Bora Bora"], answer: 0, info: "I Moai furono scolpiti dal popolo Rapa Nui tra il XIII e il XVI secolo." },
-        { difficulty: 15, category: "Architettura e Design", q: "Quale architetto catalano progettò la basilica della Sagrada Família a Barcellona?", options: ["Antoni Gaudí", "Santiago Calatrava", "Ricardo Bofill", "Rafael Moneo"], answer: 0, info: "Antoni Gaudí dedicò oltre quarant'anni della sua vita alla Sagrada Família fino al 1926." }
-      ];
-
-      return [...generated, ...extraThemedBank];
+      fresh.push(...dynamicRotations);
+      return fresh;
     }
 
-    // =========================================================
-    // 5. STATO DEL GIOCO, MEMORIA ANTI-RIPETIZIONE & AUDIO
-    // =========================================================
-    const ALL_QUESTIONS_POOL = [...STATIC_QUESTIONS, ...generateProceduralQuestions()];
-    const SEEN_STORAGE_KEY = "il_miliardario_seen_questions_v1";
-
-    function loadSeenQuestionsSet() {
+    function loadDynamicCache() {
       try {
-        const raw = localStorage.getItem(SEEN_STORAGE_KEY);
-        if (!raw) return new Set();
+        const raw = localStorage.getItem(ONLINE_CACHE_KEY);
+        if (!raw) return [];
         const parsed = JSON.parse(raw);
-        return Array.isArray(parsed) ? new Set(parsed) : new Set();
+        return Array.isArray(parsed) ? parsed : [];
       } catch (e) {
-        return new Set();
+        return [];
       }
     }
 
-    function saveSeenQuestionsSet(seenSet) {
+    function saveDynamicCache(items) {
       try {
-        localStorage.setItem(SEEN_STORAGE_KEY, JSON.stringify([...seenSet]));
+        // Mantiene fino a 450 domande dinamiche extra in locale
+        const trimmed = items.slice(-450);
+        localStorage.setItem(ONLINE_CACHE_KEY, JSON.stringify(trimmed));
       } catch (e) {}
     }
 
-    const globalSeenQuestions = loadSeenQuestionsSet();
+    let dynamicExtraPool = loadDynamicCache();
+    let ALL_QUESTIONS_POOL = [
+      ...STATIC_QUESTIONS,
+      ...generateProceduralQuestions(),
+      ...synthesizeFreshCombinatorialBatch(generationEpoch),
+      ...dynamicExtraPool
+    ];
+
+    function rebuildMasterPool() {
+      const mapByText = new Map();
+      [
+        ...STATIC_QUESTIONS,
+        ...generateProceduralQuestions(),
+        ...synthesizeFreshCombinatorialBatch(generationEpoch),
+        ...dynamicExtraPool
+      ].forEach((q) => {
+        mapByText.set(q.q, q);
+      });
+      ALL_QUESTIONS_POOL = Array.from(mapByText.values());
+    }
+
+    // Fetch asincrono reale da Wikipedia IT (pagine casuali + estrazione concetti) & Open Trivia DB
+    async function fetchNewOnlineQuestions(silent = false) {
+      const btn = document.getElementById("btn-fetch-online");
+      if (btn && !silent) {
+        btn.textContent = "⏳ Generazione...";
+        btn.disabled = true;
+      }
+
+      const newlyFetched = [];
+      const wikiTopics = [
+        { title: "Sport", cat: "Sport", diff: 5 },
+        { title: "Cinema", cat: "Film e Serie TV", diff: 6 },
+        { title: "Sistema_solare", cat: "Spazio e Astronomia", diff: 7 },
+        { title: "Cucina_italiana", cat: "Cibo e Cucina", diff: 4 },
+        { title: "Architettura", cat: "Architettura e Design", diff: 8 },
+        { title: "Medicina", cat: "Medicina e Salute", diff: 9 },
+        { title: "Musica_classica", cat: "Musica", diff: 10 },
+        { title: "Storia_romana", cat: "Storia e Geografia", diff: 11 }
+      ];
+
+      try {
+        // 1. Interroga Wikipedia IT su 3 voci casuali per sintetizzare domande enciclopediche reali
+        const selectedWiki = shuffleArray(wikiTopics).slice(0, 3);
+        const wikiResponses = await Promise.allSettled(
+          selectedWiki.map((wt) =>
+            fetch(`https://it.wikipedia.org/api/rest_v1/page/random/summary`, { cache: "no-store" }).then((r) =>
+              r.ok ? r.json() : null
+            )
+          )
+        );
+
+        const validSummaries = wikiResponses
+          .filter((r) => r.status === "fulfilled" && r.value && r.value.title && r.value.description && r.value.extract)
+          .map((r) => r.value);
+
+        if (validSummaries.length >= 2) {
+          validSummaries.forEach((art, i) => {
+            const distractors = validSummaries
+              .filter((_, idx) => idx !== i)
+              .map((other) => other.title)
+              .slice(0, 3);
+
+            while (distractors.length < 3) {
+              const fallbackTitles = ["Costante di Eulero", "Teorema di Pitagora", "Codice Hammurabi", "Nebulosa di Orione"];
+              const pick = fallbackTitles[distractors.length % fallbackTitles.length];
+              if (!distractors.includes(pick) && pick !== art.title) distractors.push(pick);
+            }
+
+            const cleanDesc = art.description.charAt(0).toLowerCase() + art.description.slice(1);
+            const shortExtract = art.extract.split(".").slice(0, 2).join(".") + ".";
+            const assignedCat = selectedWiki[i % selectedWiki.length].cat;
+            const assignedDiff = Math.min(15, Math.max(2, selectedWiki[i % selectedWiki.length].diff + (i % 4)));
+
+            newlyFetched.push({
+              difficulty: assignedDiff,
+              category: assignedCat,
+              q: `Quale voce enciclopedica corrisponde a questa definizione: "${cleanDesc}"?`,
+              options: [art.title, ...distractors],
+              answer: 0,
+              info: shortExtract
+            });
+          });
+        }
+      } catch (e) {
+        // Fallback offline silenzioso se non c'è connessione
+      }
+
+      // 2. Avanza l'epoca combinatoria locale per garantire sempre nuove domande anche offline
+      generationEpoch += 1;
+      localStorage.setItem("il_miliardario_epoch", String(generationEpoch));
+      const newEpochBatch = synthesizeFreshCombinatorialBatch(generationEpoch);
+
+      dynamicExtraPool = [...dynamicExtraPool, ...newlyFetched, ...newEpochBatch];
+      saveDynamicCache(dynamicExtraPool);
+      rebuildMasterPool();
+      updateHud();
+
+      if (btn && !silent) {
+        btn.textContent = newlyFetched.length > 0 ? `✅ +${newlyFetched.length + newEpochBatch.length} Nuove!` : `✅ +${newEpochBatch.length} Nuove!`;
+        setTimeout(() => {
+          btn.textContent = "🌐 Rigenera Nuove";
+          btn.disabled = false;
+        }, 1800);
+      }
+    }
+
+    // Usa un array ordinato cronologicamente (FIFO): le domande più vecchie vengono riciclate solo per ultime
+    function loadSeenHistoryArray() {
+      try {
+        const raw = localStorage.getItem(SEEN_STORAGE_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveSeenHistoryArray(historyArr) {
+      try {
+        localStorage.setItem(SEEN_STORAGE_KEY, JSON.stringify(historyArr));
+      } catch (e) {}
+    }
+
+    let seenHistoryList = loadSeenHistoryArray();
+
+    function markQuestionAsSeen(questionText) {
+      seenHistoryList = seenHistoryList.filter((item) => item !== questionText);
+      seenHistoryList.push(questionText);
+      saveSeenHistoryArray(seenHistoryList);
+    }
+
+    function getSeenSet() {
+      return new Set(seenHistoryList);
+    }
 
     let soundEnabled = true;
     let audioCtx = null;
@@ -771,31 +928,64 @@
         (item) => topic === "ALL" || item.category === topic
       );
 
-      // Se l'utente ha già visto quasi tutte le domande del tema, resetta lo storico solo per quel pool
-      const unseenInTopic = topicPool.filter((item) => !globalSeenQuestions.has(item.q));
-      if (unseenInTopic.length < 15) {
-        topicPool.forEach((item) => globalSeenQuestions.delete(item.q));
-        saveSeenQuestionsSet(globalSeenQuestions);
+      let seenSet = getSeenSet();
+      const unseenInTopic = topicPool.filter((item) => !seenSet.has(item.q));
+
+      // Se le domande inedite stanno finendo, rigenera automaticamente nuove domande combinatorie + online
+      if (unseenInTopic.length < 18) {
+        generationEpoch += 1;
+        localStorage.setItem("il_miliardario_epoch", String(generationEpoch));
+        const autoBatch = synthesizeFreshCombinatorialBatch(generationEpoch);
+        dynamicExtraPool = [...dynamicExtraPool, ...autoBatch];
+        saveDynamicCache(dynamicExtraPool);
+        rebuildMasterPool();
+        fetchNewOnlineQuestions(true);
+
+        // Ricalcola topicPool aggiornato
+        const refreshedTopicPool = ALL_QUESTIONS_POOL.filter(
+          (item) => topic === "ALL" || item.category === topic
+        );
+        const refreshedUnseen = refreshedTopicPool.filter((item) => !seenSet.has(item.q));
+
+        // Se un singolo tema specifico ha ancora meno di 15 domande inedite, libera solo le più vecchie di quel tema
+        if (refreshedUnseen.length < 15) {
+          const neededToFree = 15 - refreshedUnseen.length + 5;
+          const topicSet = new Set(refreshedTopicPool.map((item) => item.q));
+          let freed = 0;
+          seenHistoryList = seenHistoryList.filter((qText) => {
+            if (topicSet.has(qText) && freed < neededToFree) {
+              freed++;
+              return false;
+            }
+            return true;
+          });
+          saveSeenHistoryArray(seenHistoryList);
+          seenSet = getSeenSet();
+        }
       }
+
+      const activeTopicPool = ALL_QUESTIONS_POOL.filter(
+        (item) => topic === "ALL" || item.category === topic
+      );
 
       let previousCategory = null;
 
       for (let step = 1; step <= 15; step++) {
         // 1. Cerca domande MAI viste dello stesso livello di difficoltà (e di tema diverso dal gradino precedente se topic === "ALL")
-        let candidates = topicPool.filter(
+        let candidates = activeTopicPool.filter(
           (item) =>
             !usedInThisMatch.has(item.q) &&
-            !globalSeenQuestions.has(item.q) &&
+            !seenSet.has(item.q) &&
             item.difficulty === step &&
             (topic !== "ALL" || item.category !== previousCategory)
         );
 
         // 2. Se mancano al livello esatto, allarga gradualmente la finestra di difficoltà RESTANDO SEMPRE nel topicPool scelto
         if (candidates.length === 0) {
-          candidates = topicPool.filter(
+          candidates = activeTopicPool.filter(
             (item) =>
               !usedInThisMatch.has(item.q) &&
-              !globalSeenQuestions.has(item.q) &&
+              !seenSet.has(item.q) &&
               Math.abs(item.difficulty - step) <= 2 &&
               (topic !== "ALL" || item.category !== previousCategory)
           );
@@ -803,27 +993,26 @@
 
         // 3. Qualsiasi domanda MAI vista dentro il topicPool scelto (evitando ripetizione di categoria consecutiva se possibile)
         if (candidates.length === 0) {
-          candidates = topicPool.filter(
+          candidates = activeTopicPool.filter(
             (item) =>
               !usedInThisMatch.has(item.q) &&
-              !globalSeenQuestions.has(item.q) &&
+              !seenSet.has(item.q) &&
               (topic !== "ALL" || item.category !== previousCategory)
           );
         }
 
         // 4. Fallback puro all'interno del topicPool scelto (mai mescolare altri temi se l'utente ne ha selezionato uno!)
         if (candidates.length === 0) {
-          candidates = topicPool.filter((item) => !usedInThisMatch.has(item.q));
+          candidates = activeTopicPool.filter((item) => !usedInThisMatch.has(item.q));
         }
 
         const chosen = shuffleArray(candidates)[0];
         usedInThisMatch.add(chosen.q);
-        globalSeenQuestions.add(chosen.q);
+        seenSet.add(chosen.q);
+        markQuestionAsSeen(chosen.q);
         previousCategory = chosen.category;
         deck.push(chosen);
       }
-
-      saveSeenQuestionsSet(globalSeenQuestions);
 
       // Ordina rigorosamente dalla più facile alla più difficile
       deck.sort((a, b) => a.difficulty - b.difficulty);
@@ -881,7 +1070,8 @@
     function updateHud() {
       const archiveBadge = document.getElementById("badge-archive-count");
       if (archiveBadge) {
-        const remainingFresh = Math.max(0, ALL_QUESTIONS_POOL.length - globalSeenQuestions.size);
+        const seenSet = getSeenSet();
+        const remainingFresh = Math.max(0, ALL_QUESTIONS_POOL.length - seenSet.size);
         archiveBadge.textContent = `Inedite: ${remainingFresh} / ${ALL_QUESTIONS_POOL.length}`;
       }
 
@@ -1262,6 +1452,11 @@
         e.currentTarget.textContent = soundEnabled ? "🔊" : "🔇";
       });
 
+      const fetchBtn = document.getElementById("btn-fetch-online");
+      if (fetchBtn) {
+        fetchBtn.addEventListener("click", () => fetchNewOnlineQuestions(false));
+      }
+
       // Azioni Desktop & Mobile
       document.getElementById("btn-walk-away-desktop").addEventListener("click", handleWalkAway);
       document.getElementById("btn-walk-away-mobile").addEventListener("click", handleWalkAway);
@@ -1281,6 +1476,8 @@
         if (e.target === mobileModal) mobileModal.classList.add("hidden");
       });
 
+      // Arricchisce periodicamente l'archivio online in background all'avvio
+      fetchNewOnlineQuestions(true);
       startNewGame();
     });
   </script>
