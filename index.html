@@ -535,54 +535,20 @@
     function generateProceduralQuestions() {
       const generated = [];
 
-      // A) Matematica & Logica dinamica su più livelli (1..15)
-      for (let i = 0; i < 35; i++) {
-        const a = 12 + ((i * 7) % 38);
-        const b = 14 + ((i * 11) % 45);
-        const sum = a + b;
-        generated.push({
-          difficulty: 1 + (i % 2),
-          category: "Tecnologia e Logica",
-          q: `Quanto fa ${a} + ${b}?`,
-          options: [String(sum), String(sum + 10), String(sum - 4), String(sum + 2)],
-          answer: 0,
-          info: `Calcolo aritmetico diretto: ${a} + ${b} = ${sum}.`
-        });
-
-        const m1 = 6 + (i % 9);
-        const m2 = 7 + ((i * 3) % 11);
-        const prod = m1 * m2;
-        generated.push({
-          difficulty: 3 + (i % 3),
-          category: "Tecnologia e Logica",
-          q: `Qual è il risultato esatto di ${m1} × ${m2}?`,
-          options: [String(prod), String(prod + m1), String(prod - m2), String(prod + 4)],
-          answer: 0,
-          info: `${m1} moltiplicato per ${m2} equivale a ${prod}.`
-        });
-
-        const pctBase = (i + 2) * 40;
-        const pctVal = Math.round(pctBase * 0.25);
-        generated.push({
-          difficulty: 6 + (i % 3),
-          category: "Tecnologia e Logica",
-          q: `Quanto corrisponde il 25% di ${pctBase}?`,
-          options: [String(pctVal), String(pctVal + 15), String(Math.round(pctBase * 0.2)), String(pctVal - 5)],
-          answer: 0,
-          info: `Il 25% di ${pctBase} si ottiene dividendo per 4: ${pctVal}.`
-        });
-
-        const exp = 6 + (i % 7);
-        const powVal = Math.pow(2, exp);
-        generated.push({
-          difficulty: 10 + (i % 5),
-          category: "Tecnologia e Logica",
-          q: `In informatica binaria, quanto vale 2 elevato alla ${exp}ª potenza (2^${exp})?`,
-          options: [String(powVal), String(powVal / 2), String(powVal * 2), String(powVal + 64)],
-          answer: 0,
-          info: `2^${exp} = ${powVal}, potenza fondamentale nel sistema binario.`
-        });
-      }
+      // A) Poche domande di logica/matematica ben calibrate (niente invasione di calcoli!)
+      const logicPool = [
+        { difficulty: 2, category: "Tecnologia e Logica", q: "Quanti bit compongono esattamente 1 byte in informatica?", options: ["8 bit", "4 bit", "16 bit", "10 bit"], answer: 0, info: "Un byte è composto da 8 bit e può rappresentare 256 valori distinti." },
+        { difficulty: 4, category: "Tecnologia e Logica", q: "Quale numero completa la sequenza logica: 2, 4, 8, 16, ...?", options: ["32", "24", "30", "18"], answer: 0, info: "Ogni numero della serie raddoppia rispetto al precedente (potenze di 2)." },
+        { difficulty: 5, category: "Tecnologia e Logica", q: "Cosa significa l'acronimo 'CPU' in un computer?", options: ["Central Processing Unit", "Computer Personal Unit", "Central Power Utility", "Control Program Unit"], answer: 0, info: "La CPU è l'unità centrale di elaborazione che esegue le istruzioni dei programmi." },
+        { difficulty: 6, category: "Tecnologia e Logica", q: "Quale numero corrisponde al numero romano 'XLII'?", options: ["42", "62", "52", "32"], answer: 0, info: "X prima di L sottrae 10 a 50 (40), più II (2) = 42." },
+        { difficulty: 8, category: "Tecnologia e Logica", q: "Quale tasto rapido su Windows permette di annullare l'ultima operazione eseguita?", options: ["Ctrl + Z", "Ctrl + Y", "Ctrl + X", "Alt + F4"], answer: 0, info: "La combinazione Ctrl + Z (Cmd + Z su Mac) corrisponde al comando Annulla (Undo)." },
+        { difficulty: 9, category: "Tecnologia e Logica", q: "In informatica binaria, quanto vale 2 elevato alla 10ª potenza (2^10)?", options: ["1024", "512", "2048", "1000"], answer: 0, info: "2^10 = 1024, base storica del kilobyte binario (KiB)." },
+        { difficulty: 11, category: "Tecnologia e Logica", q: "Quale protocollo garantisce la trasmissione cifrata e sicura delle pagine web?", options: ["HTTPS", "HTTP", "FTP", "SMTP"], answer: 0, info: "HTTPS utilizza TLS/SSL per crittografare i dati scambiati tra browser e server." },
+        { difficulty: 13, category: "Tecnologia e Logica", q: "Chi progettò la 'Macchina Analitica' nell'Ottocento, considerata l'antenata dei computer moderni?", options: ["Charles Babbage", "Alan Turing", "John von Neumann", "Blaise Pascal"], answer: 0, info: "Charles Babbage ideò la Macchina Analitica con l'aiuto fondamentale di Ada Lovelace." },
+        { difficulty: 14, category: "Tecnologia e Logica", q: "Quale principio afferma che in un insieme di n+1 oggetti distribuiti in n cassetti almeno un cassetto contiene 2 oggetti?", options: ["Principio dei cassetti di Dirichlet", "Teorema di Bayes", "Paradosso di Zenone", "Teorema di Gödel"], answer: 0, info: "Il principio dei cassetti (o della piccionaia) fu formulato da Peter Gustav Lejeune Dirichlet nel 1834." },
+        { difficulty: 15, category: "Tecnologia e Logica", q: "Quale problema fondamentale dell'informatica teorica chiede se ogni problema la cui soluzione è verificabile rapidamente sia anche risolvibile rapidamente?", options: ["Problema P contro NP", "Problema della fermata", "Congettura di Poincaré", "Ipotesi di Riemann"], answer: 0, info: "P vs NP è uno dei sette Problemi per il Millennio dell'Istituto Matematico Clay." }
+      ];
+      generated.push(...logicPool);
 
       // B) Atlante Mondiale (Capitali & Continenti calibrati 2..14)
       const worldCapitals = [
@@ -647,19 +613,53 @@
         });
       });
 
-      // D) Cultura Pop, Cinema, Sport, Medicina e Curiosità Extra (Livelli 1..15)
+      // D) Ampio archivio tematico dedicato affinché ogni tema abbia almeno 15+ domande pertinenti
       const extraThemedBank = [
+        // SPORT (copertura completa 1..15)
         { difficulty: 1, category: "Sport", q: "Quanti tempi regolamentari si giocano in una partita di basket FIBA?", options: ["4 quarti", "2 tempi", "3 periodi", "5 set"], answer: 0, info: "Nel basket FIBA si disputano 4 quarti da 10 minuti ciascuno." },
-        { difficulty: 1, category: "Cibo e Cucina", q: "Quale cereale è la base del risotto tradizionale italiano?", options: ["Riso", "Orzo", "Farro", "Mais"], answer: 0, info: "Varietà come Carnaroli, Arborio e Vialone Nano sono ideali per il risotto." },
+        { difficulty: 2, category: "Sport", q: "Di che colore è la maglia del leader della classifica generale al Giro d'Italia?", options: ["Rosa", "Gialla", "Rossa", "Azzurra"], answer: 0, info: "La Maglia Rosa richiama il colore delle pagine de La Gazzetta dello Sport." },
+        { difficulty: 3, category: "Sport", q: "Quanti giocatori per squadra sono in campo contemporaneamente nella pallavolo?", options: ["6", "5", "7", "8"], answer: 0, info: "Ogni squadra di pallavolo schiera 6 giocatori in campo divisi su due linee." },
+        { difficulty: 5, category: "Sport", q: "In quale paese si disputa ogni anno il torneo di tennis del Roland Garros?", options: ["Francia", "Inghilterra", "Australia", "Stati Uniti"], answer: 0, info: "Il Roland Garros si gioca sui campi in terra battuta di Parigi." },
+        { difficulty: 6, category: "Sport", q: "Quale nazione ha vinto il Campionato Mondiale di calcio nel 2006?", options: ["Italia", "Francia", "Brasile", "Germania"], answer: 0, info: "L'Italia vinse il suo quarto titolo mondiale battendo la Francia ai rigori a Berlino." },
+        { difficulty: 8, category: "Sport", q: "Quale ciclista italiano vinse sia il Giro d'Italia che il Tour de France nello stesso anno nel 1998?", options: ["Marco Pantani", "Fausto Coppi", "Gino Bartali", "Vincenzo Nibali"], answer: 0, info: "Nel 1998 Marco Pantani realizzò la storica doppietta Giro-Tour." },
+        { difficulty: 9, category: "Sport", q: "Quanti punti vale una meta nel rugby a 15?", options: ["5 punti", "3 punti", "7 punti", "4 punti"], answer: 0, info: "La meta vale 5 punti, a cui se ne possono aggiungere 2 con il calcio di trasformazione." },
+        { difficulty: 11, category: "Sport", q: "Quale pilota di Formula 1 ha conquistato 7 titoli mondiali correndo per Benetton e Ferrari?", options: ["Michael Schumacher", "Ayrton Senna", "Niki Lauda", "Alain Prost"], answer: 0, info: "Schumacher vinse due titoli con la Benetton (1994-1995) e cinque consecutivi con la Ferrari (2000-2004)." },
+        { difficulty: 12, category: "Sport", q: "In quale città si sono svolti i Giochi Olimpici estivi del 1960?", options: ["Roma", "Tokyo", "Monaco di Baviera", "Città del Messico"], answer: 0, info: "Le Olimpiadi di Roma 1960 furono le prime trasmesse in diretta televisiva mondiale." },
+        { difficulty: 14, category: "Sport", q: "Quale saltatore in alto italiano conquistò la medaglia d'oro alle Olimpiadi di Tokyo 2020 ex aequo con Mutaz Essa Barshim?", options: ["Gianmarco Tamberi", "Marco Fassinotti", "Stefano Sottile", "Marcello Benvenuti"], answer: 0, info: "Tamberi e Barshim decisero di condividere la medaglia d'oro dopo aver superato entrambi 2,37 m." },
+        { difficulty: 15, category: "Sport", q: "Chi detiene il record mondiale maschile nel salto con l'asta superando i 6,26 metri?", options: ["Armand Duplantis", "Serhij Bubka", "Renaud Lavillenie", "Thiago Braz"], answer: 0, info: "Lo svedese Armand 'Mondo' Duplantis ha migliorato più volte il primato mondiale dell'asta." },
+
+        // FILM E SERIE TV (copertura completa 1..15)
+        { difficulty: 1, category: "Film e Serie TV", q: "Come si chiama il giovane mago protagonista della saga scritta da J.K. Rowling?", options: ["Harry Potter", "Frodo Baggins", "Percy Jackson", "Luke Skywalker"], answer: 0, info: "La saga cinematografica di Harry Potter conta otto film usciti tra il 2001 e il 2011." },
         { difficulty: 2, category: "Film e Serie TV", q: "Di che colore è la pillola che Neo sceglie in 'Matrix' per scoprire la verità?", options: ["Rossa", "Blu", "Verde", "Gialla"], answer: 0, info: "Morpheus offre a Neo la pillola blu per restare nell'illusione o quella rossa per conoscere la verità." },
+        { difficulty: 3, category: "Film e Serie TV", q: "Quale celebre film d'animazione Disney ha come protagonista il leoncino Simba?", options: ["Il Re Leone", "Il Libro della Giungla", "Tarzan", "Madagascar"], answer: 0, info: "Uscito nel 1994, Il Re Leone vinse due premi Oscar per la colonna sonora." },
+        { difficulty: 5, category: "Film e Serie TV", q: "Chi interpreta il personaggio di Tony Stark / Iron Man nel Marvel Cinematic Universe?", options: ["Robert Downey Jr.", "Chris Evans", "Chris Hemsworth", "Mark Ruffalo"], answer: 0, info: "Robert Downey Jr. ha inaugurato il MCU con il primo film di Iron Man nel 2008." },
+        { difficulty: 6, category: "Film e Serie TV", q: "Quale serie televisiva spagnola ha per protagonisti rapinatori con tute rosse e maschere di Dalí?", options: ["La casa di carta", "Élite", "Vis a vis", "Il tempo delle mele"], answer: 0, info: "Creata da Álex Pina, vede 'Il Professore' guidare il colpo alla Zecca di Stato di Madrid." },
+        { difficulty: 8, category: "Film e Serie TV", q: "Chi ha diretto la trilogia cinematografica de 'Il Signore degli Anelli'?", options: ["Peter Jackson", "Steven Spielberg", "Ridley Scott", "George Lucas"], answer: 0, info: "Girata interamente in Nuova Zelanda, la trilogia ha vinto complessivamente 17 premi Oscar." },
+        { difficulty: 9, category: "Film e Serie TV", q: "Come si chiama il continente immaginario in cui è ambientata gran parte della serie 'Il Trono di Spade'?", options: ["Westeros", "Terra di Mezzo", "Narnia", "Pandora"], answer: 0, info: "Westeros (Continente Occidentale) ospita i Sette Regni nella saga creata da George R.R. Martin." },
+        { difficulty: 10, category: "Film e Serie TV", q: "Quale regista ha diretto 'Pulp Fiction' nel 1994?", options: ["Quentin Tarantino", "Martin Scorsese", "Francis Ford Coppola", "David Fincher"], answer: 0, info: "Pulp Fiction vinse la Palma d'Oro a Cannes e l'Oscar per la migliore sceneggiatura originale." },
+        { difficulty: 12, category: "Film e Serie TV", q: "Quale film di Federico Fellini del 1960 contiene la celebre scena nella Fontana di Trevi?", options: ["La dolce vita", "8½", "Amarcord", "La strada"], answer: 0, info: "Interpretata da Marcello Mastroianni e Anita Ekberg, è una delle scene più iconiche del cinema." },
+        { difficulty: 13, category: "Film e Serie TV", q: "In quale serie sci-fi Netflix un gruppo di ragazzi affronta il 'Sottosopra' nella cittadina di Hawkins?", options: ["Stranger Things", "Dark", "Black Mirror", "The OA"], answer: 0, info: "Ambientata negli anni Ottanta nell'Indiana, è stata creata dai fratelli Duffer." },
+        { difficulty: 15, category: "Film e Serie TV", q: "Quale regista russo diresse nel 1925 'La corazzata Potëmkin', pietra miliare del montaggio cinematografico?", options: ["Sergej Ėjzenštejn", "Andrej Tarkovskij", "Dziga Vertov", "Vsevolod Pudovkin"], answer: 0, info: "La celebre sequenza della scalinata di Odessa ha influenzato generazioni di registi." },
+
+        // MEDICINA E SALUTE (copertura completa 1..15)
+        { difficulty: 1, category: "Medicina e Salute", q: "Quanti denti ha normalmente una dentatura umana adulta completa?", options: ["32", "28", "20", "36"], answer: 0, info: "La dentatura permanente adulta comprende 32 denti, inclusi i quattro denti del giudizio." },
         { difficulty: 3, category: "Medicina e Salute", q: "Quale gruppo sanguigno è definito 'donatore universale' di globuli rossi?", options: ["0 negativo (0-)", "AB positivo (AB+)", "A positivo (A+)", "B negativo (B-)"], answer: 0, info: "Il gruppo 0- è privo degli antigeni A, B e Rh sui globuli rossi." },
+        { difficulty: 4, category: "Medicina e Salute", q: "Quale organo del corpo umano produce la bile, utile per la digestione dei grassi?", options: ["Il fegato", "Lo stomaco", "Il rene", "Il polmone"], answer: 0, info: "La bile viene prodotta dal fegato e accumulata nella cistifellea." },
+        { difficulty: 6, category: "Medicina e Salute", q: "Quale ormone prodotto dal pancreas regola i livelli di glucosio nel sangue?", options: ["Insulina", "Adrenalina", "Tiroxina", "Cortisolo"], answer: 0, info: "L'insulina favorisce l'ingresso del glucosio nelle cellule abbassando la glicemia." },
+        { difficulty: 7, category: "Medicina e Salute", q: "Quale scienziato scozzese scoprì la penicillina nel 1928?", options: ["Alexander Fleming", "Louis Pasteur", "Robert Koch", "Edward Jenner"], answer: 0, info: "Fleming osservò l'azione antibatterica della muffa Penicillium notatum in una capsula di Petri." },
+        { difficulty: 8, category: "Medicina e Salute", q: "Qual è l'osso più piccolo del corpo umano, situato nell'orecchio medio?", options: ["La staffa", "Il martello", "L'incudine", "La falange"], answer: 0, info: "La staffa misura appena circa 2,5-3 millimetri di lunghezza." },
+        { difficulty: 10, category: "Medicina e Salute", q: "Qual è l'osso più lungo e robusto del corpo umano?", options: ["Femore", "Omero", "Tibia", "Radio"], answer: 0, info: "Il femore costituisce lo scheletro della coscia e sostiene gran parte del peso corporeo." },
+        { difficulty: 12, category: "Medicina e Salute", q: "Come si chiama la membrana sierosa che avvolge e protegge i polmoni?", options: ["Pleura", "Pericardio", "Peritoneo", "Meninge"], answer: 0, info: "La pleura è composta da due foglietti tra cui scorre il liquido pleurico." },
+        { difficulty: 13, category: "Medicina e Salute", q: "Quale vitamina è nota anche come acido ascorbico?", options: ["Vitamina C", "Vitamina A", "Vitamina E", "Vitamina B1"], answer: 0, info: "La vitamina C è un potente antiossidante indispensabile per la sintesi del collagene." },
+        { difficulty: 15, category: "Medicina e Salute", q: "Quale medico inglese descrisse per primo nel 1628 la circolazione sistemica del sangue pompato dal cuore?", options: ["William Harvey", "Andreas Vesalius", "Galeno", "Joseph Lister"], answer: 0, info: "Nel trattato 'De Motu Cordis', Harvey dimostrò il funzionamento della circolazione sanguigna." },
+
+        // CURIOSITÀ E MISTERI, CIBO, SPAZIO, ARCHITETTURA, MUSICA, TRADIZIONI
+        { difficulty: 1, category: "Cibo e Cucina", q: "Quale cereale è la base del risotto tradizionale italiano?", options: ["Riso", "Orzo", "Farro", "Mais"], answer: 0, info: "Varietà come Carnaroli, Arborio e Vialone Nano sono ideali per il risotto." },
+        { difficulty: 2, category: "Curiosità e Misteri", q: "Quale animale simbolo dell'Australia si nutre quasi esclusivamente di foglie di eucalipto?", options: ["Il koala", "Il canguro", "Il vombato", "L'ornitorinco"], answer: 0, info: "Il koala dorme fino a 18-20 ore al giorno per risparmiare energia." },
         { difficulty: 4, category: "Spazio e Astronomia", q: "Qual è il pianeta più grande del nostro Sistema Solare?", options: ["Giove", "Saturno", "Nettuno", "Urano"], answer: 0, info: "Giove ha una massa oltre due volte superiore a quella di tutti gli altri pianeti messi insieme." },
         { difficulty: 5, category: "Musica", q: "Quanti tasti ha un pianoforte moderno standard da concerto?", options: ["88", "76", "61", "96"], answer: 0, info: "Un pianoforte standard possiede 52 tasti bianchi e 36 tasti neri (88 in totale)." },
         { difficulty: 6, category: "Architettura e Design", q: "In quale città italiana si trova la celebre Torre Pendente di Piazza dei Miracoli?", options: ["Pisa", "Lucca", "Siena", "Bologna"], answer: 0, info: "La Torre di Pisa fu iniziata nel 1173 e deve la sua inclinazione al cedimento del terreno." },
         { difficulty: 7, category: "Curiosità e Misteri", q: "Quale animale ha tre cuori e sangue di colore blu-azzurro ricco di rame?", options: ["Il polpo", "Lo squalo bianco", "La balenottera azzurra", "Il coccodrillo"], answer: 0, info: "Il polpo usa emocianina (a base di rame) anziché emoglobina per trasportare ossigeno." },
-        { difficulty: 8, category: "Sport", q: "Quale ciclista italiano vinse sia il Giro d'Italia che il Tour de France nello stesso anno nel 1998?", options: ["Marco Pantani", "Fausto Coppi", "Gino Bartali", "Vincenzo Nibali"], answer: 0, info: "Nel 1998 Marco Pantani realizzò la storica doppietta Giro-Tour." },
-        { difficulty: 9, category: "Film e Serie TV", q: "Come si chiama il continente immaginario in cui è ambientata gran parte della serie 'Il Trono di Spade'?", options: ["Westeros", "Terra di Mezzo", "Narnia", "Pandora"], answer: 0, info: "Westeros (Continente Occidentale) ospita i Sette Regni nella saga creata da George R.R. Martin." },
-        { difficulty: 10, category: "Medicina e Salute", q: "Qual è l'osso più lungo e robusto del corpo umano?", options: ["Femore", "Omero", "Tibia", "Radio"], answer: 0, info: "Il femore costituisce lo scheletro della coscia e sostiene gran parte del peso corporeo." },
         { difficulty: 11, category: "Spazio e Astronomia", q: "Chi fu il primo essere umano a viaggiare nello spazio nel 1961 a bordo della Vostok 1?", options: ["Jurij Gagarin", "Neil Armstrong", "Buzz Aldrin", "Alan Shepard"], answer: 0, info: "Il 12 aprile 1961 Jurij Gagarin completò un'orbita attorno alla Terra in 108 minuti." },
         { difficulty: 12, category: "Arte e Letteratura", q: "Quale poeta italiano scrisse 'L'infinito' nel 1819 a Recanati?", options: ["Giacomo Leopardi", "Ugo Foscolo", "Alessandro Manzoni", "Giovanni Pascoli"], answer: 0, info: "Composto sul colle Tabor a Recanati, è uno dei vertici della lirica italiana." },
         { difficulty: 13, category: "Cibo e Cucina", q: "Quale vitigno autoctono è alla base del celebre vino rosso DOCG prodotto sulle pendici del Monte Vulture?", options: ["Aglianico", "Primitivo", "Negroamaro", "Sangiovese"], answer: 0, info: "L'Aglianico del Vulture è uno dei grandi vini rossi strutturati del Mezzogiorno d'Italia." },
@@ -766,61 +766,60 @@
       const usedInThisMatch = new Set();
       const deck = [];
 
-      // Se l'utente ha già visto quasi tutto l'archivio, azzera lo storico per ricominciare un ciclo fresco
+      // Filtro rigoroso per tema: se è selezionato un argomento specifico, usa SOLO domande di quel tema
       const topicPool = ALL_QUESTIONS_POOL.filter(
         (item) => topic === "ALL" || item.category === topic
       );
+
+      // Se l'utente ha già visto quasi tutte le domande del tema, resetta lo storico solo per quel pool
       const unseenInTopic = topicPool.filter((item) => !globalSeenQuestions.has(item.q));
       if (unseenInTopic.length < 15) {
         topicPool.forEach((item) => globalSeenQuestions.delete(item.q));
         saveSeenQuestionsSet(globalSeenQuestions);
       }
 
+      let previousCategory = null;
+
       for (let step = 1; step <= 15; step++) {
-        // 1. Priorità massima: domande MAI viste nelle partite precedenti, dello stesso livello e tema
-        let candidates = ALL_QUESTIONS_POOL.filter(
+        // 1. Cerca domande MAI viste dello stesso livello di difficoltà (e di tema diverso dal gradino precedente se topic === "ALL")
+        let candidates = topicPool.filter(
           (item) =>
             !usedInThisMatch.has(item.q) &&
             !globalSeenQuestions.has(item.q) &&
             item.difficulty === step &&
-            (topic === "ALL" || item.category === topic)
+            (topic !== "ALL" || item.category !== previousCategory)
         );
 
-        // 2. Se mancano al livello esatto, cerca domande MAI viste nel tema con difficoltà vicina
-        if (candidates.length === 0 && topic !== "ALL") {
-          candidates = ALL_QUESTIONS_POOL.filter(
+        // 2. Se mancano al livello esatto, allarga gradualmente la finestra di difficoltà RESTANDO SEMPRE nel topicPool scelto
+        if (candidates.length === 0) {
+          candidates = topicPool.filter(
             (item) =>
               !usedInThisMatch.has(item.q) &&
               !globalSeenQuestions.has(item.q) &&
-              item.category === topic &&
-              Math.abs(item.difficulty - step) <= 3
+              Math.abs(item.difficulty - step) <= 2 &&
+              (topic !== "ALL" || item.category !== previousCategory)
           );
         }
 
-        // 3. Cerca domande MAI viste di qualsiasi tema vicino al livello richiesto
+        // 3. Qualsiasi domanda MAI vista dentro il topicPool scelto (evitando ripetizione di categoria consecutiva se possibile)
         if (candidates.length === 0) {
-          candidates = ALL_QUESTIONS_POOL.filter(
+          candidates = topicPool.filter(
             (item) =>
               !usedInThisMatch.has(item.q) &&
               !globalSeenQuestions.has(item.q) &&
-              Math.abs(item.difficulty - step) <= 2
+              (topic !== "ALL" || item.category !== previousCategory)
           );
         }
 
-        // 4. Fallback di sicurezza se servono altre domande non ancora usate nella partita corrente
+        // 4. Fallback puro all'interno del topicPool scelto (mai mescolare altri temi se l'utente ne ha selezionato uno!)
         if (candidates.length === 0) {
-          candidates = ALL_QUESTIONS_POOL.filter(
-            (item) => !usedInThisMatch.has(item.q) && Math.abs(item.difficulty - step) <= 2
-          );
-        }
-
-        if (candidates.length === 0) {
-          candidates = ALL_QUESTIONS_POOL.filter((item) => !usedInThisMatch.has(item.q));
+          candidates = topicPool.filter((item) => !usedInThisMatch.has(item.q));
         }
 
         const chosen = shuffleArray(candidates)[0];
         usedInThisMatch.add(chosen.q);
         globalSeenQuestions.add(chosen.q);
+        previousCategory = chosen.category;
         deck.push(chosen);
       }
 
